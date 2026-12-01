@@ -91,7 +91,7 @@ export const ui = {
     passwordRequired: 'Sisesta parool.',
     passwordTooShort: (min: number) => `Parool peab olema vähemalt ${min} märki.`,
     errors: {
-      invalidCredentials: 'Vale e-post või parool.',
+      invalidCredentials: 'Vale e-post või parool. Kui sul pole veel kontot, vali „Loo konto“.',
       userExists: 'Selle e-postiga konto on juba olemas. Logi sisse.',
       weakPassword: 'Parool on liiga lihtne. Vali pikem parool.',
       emailNotConfirmed: 'Kinnita enne sisselogimist oma e-post. Vaata postkasti.',
