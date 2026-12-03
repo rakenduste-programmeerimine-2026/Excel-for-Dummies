@@ -67,7 +67,8 @@ export function LoginForm() {
     <section className={styles.card}>
       <h1 className={styles.title}>{isSignup ? t.signup : t.login}</h1>
 
-      <form className={styles.form} onSubmit={handleSubmit}>
+      {/* method="post": a submit before the JavaScript has loaded must never put the password in the URL (#76). */}
+      <form className={styles.form} method="post" onSubmit={handleSubmit}>
         <div className={styles.field}>
           <label htmlFor="email">{t.email}</label>
           <input

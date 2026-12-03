@@ -232,3 +232,19 @@ test.describe('dark mode', () => {
     await expect(page.getByLabel('E-post')).toHaveCSS('color', 'rgb(230, 233, 238)'); // --color-text, dark
   });
 });
+
+test.describe('login before the page has loaded', () => {
+  // No JavaScript = the form submits natively, as it does when the user is faster than the page.
+  test.use({ javaScriptEnabled: false });
+
+  test('never puts the email or password in the URL', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByLabel('E-post').fill('demo@example.com');
+    await page.getByLabel('Parool', { exact: true }).fill('parool123');
+    await page.getByRole('button', { name: 'Logi sisse' }).click();
+    await page.waitForLoadState('load');
+    expect(page.url()).not.toContain('parool123');
+    expect(page.url()).not.toContain('email=');
+    await expect(page.getByLabel('E-post')).toBeVisible(); // still on the login form
+  });
+});
