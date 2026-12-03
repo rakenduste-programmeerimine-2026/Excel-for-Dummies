@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "address": string | null,"client": string | null,"created_at": string | null,"id": string,"name": string,"tax_rate": number,"user_id": string
+                    "address": string | null,"client": string | null,"created_at": string | null,"id": string,"name": string,"tax_rate": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"client"?: string | null,"created_at"?: string | null,"id"?: string,"name": string,"tax_rate": number,"user_id": string
+                    "address"?: string | null,"client"?: string | null,"created_at"?: string | null,"id"?: string,"name": string,"tax_rate": number,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "address"?: string | null,"client"?: string | null,"created_at"?: string | null,"id"?: string,"name"?: string,"tax_rate"?: number,"user_id"?: string
+                    "address"?: string | null,"client"?: string | null,"created_at"?: string | null,"id"?: string,"name"?: string,"tax_rate"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -100,11 +100,16 @@ isOneToOne: false
             "delete_column":
 { Args: { "p_column_id": string }; Returns: undefined
                            },
+"project_clients":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "client": string
+            }[]
+                           },
 "reorder_rows":
 { Args: { "p_project_id": string,"p_row_ids": (string)[] }; Returns: undefined
                            },
 "search_projects":
-{ Args: { "p_limit": number,"p_offset": number,"p_query": string }; Returns: {
+{ Args: { "p_client"?: string,"p_from"?: string,"p_limit": number,"p_offset": number,"p_query": string,"p_sort"?: string,"p_to"?: string }; Returns: {
               "address": string,"client": string,"id": string,"name": string,"total_count": number
             }[]
                            }

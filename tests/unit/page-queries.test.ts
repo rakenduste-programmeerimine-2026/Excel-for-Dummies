@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getProfile, getProjectForEditor, listProjects, searchProjects, type Supabase } from '@/lib/queries';
+import { DEFAULT_OPTIONS } from '@/app/projects/listOptions';
+import { getProfile, getProjectForEditor, listProjects, projectClients, searchProjects, type Supabase } from '@/lib/queries';
 import { updateProfile } from '@/lib/actions/projects';
 import { C1, C2, fakeSupabase, P1, P2, R, sampleTables } from './fake-supabase';
 
@@ -117,7 +118,7 @@ describe('searchProjects (projects list page)', () => {
   // 23 matching projects; the fake RPC returns the requested slice with the total on every row, like the real one.
   const all = Array.from({ length: 23 }, (_, i) => ({ id: `p${i}`, name: `Projekt ${i}`, client: null, address: null }));
   function client(error: { message: string } | null = null) {
-    const rpc = vi.fn(async (_name: string, args: { p_query: string; p_limit: number; p_offset: number }) => ({
+    const rpc = vi.fn(async (_name: string, args: { p_limit: number; p_offset: number }) => ({
       data: error ? null : all.slice(args.p_offset, args.p_offset + args.p_limit).map((p) => ({ ...p, total_count: all.length })),
       error,
     }));
@@ -126,26 +127,43 @@ describe('searchProjects (projects list page)', () => {
 
   it('loads 10 per page and counts the pages', async () => {
     const { rpc, supabase } = client();
-    const result = await searchProjects(supabase, 'oie', 3);
-    expect(rpc).toHaveBeenCalledWith('search_projects', { p_query: 'oie', p_limit: 10, p_offset: 20 });
+    const result = await searchProjects(supabase, { ...DEFAULT_OPTIONS, q: 'oie' }, 3);
+    expect(rpc).toHaveBeenCalledWith('search_projects', { p_query: 'oie', p_limit: 10, p_offset: 20, p_sort: 'newest' });
     expect(result).toMatchObject({ page: 3, pageCount: 3, total: 23 });
     expect(result.projects.map((p) => p.id)).toEqual(['p20', 'p21', 'p22']);
     expect(result.projects[0]).not.toHaveProperty('total_count');
   });
 
+  it('passes the sort and only the filters that are set', async () => {
+    const { rpc, supabase } = client();
+    await searchProjects(supabase, { q: '', sort: 'name_asc', client: 'Mari Maasikas', from: '', to: '2026-12-31' }, 1);
+    expect(rpc).toHaveBeenCalledWith('search_projects', {
+      p_query: '', p_limit: 10, p_offset: 0, p_sort: 'name_asc', p_client: 'Mari Maasikas', p_to: '2026-12-31',
+    });
+  });
+
   it('falls back to page 1 for a page past the end, zero or garbage', async () => {
     for (const page of [9, 0, -2, 1.5, Number.NaN]) {
-      expect(await searchProjects(client().supabase, '', page)).toMatchObject({ page: 1, pageCount: 3 });
+      expect(await searchProjects(client().supabase, DEFAULT_OPTIONS, page)).toMatchObject({ page: 1, pageCount: 3 });
     }
   });
 
   it('no matches: one empty page', async () => {
     const { supabase } = client();
     all.length = 0;
-    expect(await searchProjects(supabase, 'x', 1)).toEqual({ projects: [], page: 1, pageCount: 1, total: 0 });
+    expect(await searchProjects(supabase, { ...DEFAULT_OPTIONS, q: 'x' }, 1)).toEqual({ projects: [], page: 1, pageCount: 1, total: 0 });
   });
 
   it('throws when the query fails', async () => {
-    await expect(searchProjects(client({ message: 'boom' }).supabase, '', 1)).rejects.toThrow('Loading projects failed: boom');
+    await expect(searchProjects(client({ message: 'boom' }).supabase, DEFAULT_OPTIONS, 1)).rejects.toThrow('Loading projects failed: boom');
+  });
+});
+
+describe('projectClients', () => {
+  it('returns the client names from the RPC, and throws on errors', async () => {
+    const ok = { rpc: vi.fn(async () => ({ data: [{ client: 'Jüri Kask' }, { client: 'Mari Maasikas' }], error: null })) } as unknown as Supabase;
+    expect(await projectClients(ok)).toEqual(['Jüri Kask', 'Mari Maasikas']);
+    const failing = { rpc: vi.fn(async () => ({ data: null, error: { message: 'boom' } })) } as unknown as Supabase;
+    await expect(projectClients(failing)).rejects.toThrow('Loading clients failed: boom');
   });
 });

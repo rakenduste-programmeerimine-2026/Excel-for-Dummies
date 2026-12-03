@@ -2,32 +2,33 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { currentUserId } from '@/lib/actions/projects';
-import { searchProjects, toNumber } from '@/lib/queries';
+import { projectClients, searchProjects, toNumber } from '@/lib/queries';
 import { ui } from '@/lib/strings.et';
 import { createClient } from '@/lib/supabase/server';
 import { ProjectDialog } from './ProjectDialog';
 import { ProjectList } from './ProjectList';
 import { ProjectSearch } from './ProjectSearch';
+import { isDefault, readListOptions } from './listOptions';
 import styles from './page.module.css';
 
 export const metadata: Metadata = { title: `${ui.projects.title} · ${ui.appName}` };
 
 const t = ui.projects;
 
-type Props = { searchParams: Promise<{ q?: string | string[]; page?: string | string[] }> };
-
-const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? '';
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function ProjectsPage({ searchParams }: Props) {
   const params = await searchParams;
-  const query = first(params.q).trim().slice(0, 200);
+  const options = readListOptions(params);
+  const page = Number(Array.isArray(params.page) ? params.page[0] : params.page) || 1;
   const supabase = await createClient();
   const userId = await currentUserId(supabase);
   if (!userId) redirect('/login');
 
   // RLS returns only this user's projects.
-  const [list, profile] = await Promise.all([
-    searchProjects(supabase, query, Number(first(params.page)) || 1),
+  const [list, clients, profile] = await Promise.all([
+    searchProjects(supabase, options, page),
+    projectClients(supabase),
     supabase.from('profiles').select('business_name, default_tax_rate').eq('id', userId).maybeSingle(),
   ]);
   if (profile.error) throw new Error(`Loading profile failed: ${profile.error.message}`);
@@ -47,15 +48,15 @@ export default async function ProjectsPage({ searchParams }: Props) {
         </p>
       )}
 
-      {list.total === 0 && !query ? (
+      {list.total === 0 && isDefault(options) ? (
         <div className={styles.empty}>
           <p>{t.empty}</p>
           <p>{t.emptyHint}</p>
         </div>
       ) : (
         <>
-          <ProjectSearch query={query} />
-          <ProjectList query={query} {...list} />
+          <ProjectSearch options={options} clients={clients} />
+          <ProjectList options={options} {...list} />
         </>
       )}
     </>
