@@ -37,6 +37,12 @@ export function parseEtDate(text: string): string {
   return validDate(`${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`);
 }
 
+/** Why a typed date can't be used: 'format' (not pp.kk.aaaa), 'missing' (e.g. 31.02.2026), or null when it's fine or empty. */
+export function etDateProblem(text: string): 'format' | 'missing' | null {
+  if (text.trim() === '' || parseEtDate(text)) return null;
+  return ET_DATE.test(text.trim()) ? 'missing' : 'format';
+}
+
 /** "2026-03-05" → "05.03.2026" (how dates are shown in the app); '' stays ''. */
 export function formatEtDate(iso: string): string {
   const m = ISO_DATE.exec(iso);

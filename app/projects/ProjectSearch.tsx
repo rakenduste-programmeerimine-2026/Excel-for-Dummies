@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ui, validation } from '@/lib/strings.et';
-import { formatEtDate, isDefault, listHref, parseEtDate, SORTS, type ListOptions } from './listOptions';
+import { etDateProblem, formatEtDate, isDefault, listHref, parseEtDate, SORTS, type ListOptions } from './listOptions';
 import styles from './page.module.css';
 
 const t = ui.projects;
@@ -115,21 +115,21 @@ type DateFilterProps = { label: string; value: string; resetKey: string; onApply
 function DateFilter({ label, value, resetKey, onApply }: DateFilterProps) {
   const id = useId();
   const [text, setText] = useState(formatEtDate(value));
-  const [invalid, setInvalid] = useState(false);
+  const [problem, setProblem] = useState<'format' | 'missing' | null>(null);
   // Whenever the URL changes (Tühjenda, another filter, or this field's own date) the field shows
   // the URL's value: a normalised date ("5.3.2026" → "05.03.2026"), or empty, dropping invalid text.
   const [seenKey, setSeenKey] = useState(resetKey);
   if (resetKey !== seenKey) {
     setSeenKey(resetKey);
     setText(formatEtDate(value));
-    setInvalid(false);
+    setProblem(null);
   }
 
   function change(next: string) {
     setText(next);
     const iso = parseEtDate(next);
     if (next.trim() === '' || iso) {
-      setInvalid(false);
+      setProblem(null);
       if (iso !== value) onApply(iso);
     }
   }
@@ -146,14 +146,14 @@ function DateFilter({ label, value, resetKey, onApply }: DateFilterProps) {
         className={styles.input}
         value={text}
         autoComplete="off"
-        aria-invalid={invalid}
-        aria-describedby={invalid ? `${id}-error` : undefined}
+        aria-invalid={problem !== null}
+        aria-describedby={problem ? `${id}-error` : undefined}
         onChange={(e) => change(e.target.value)}
-        onBlur={() => setInvalid(text.trim() !== '' && !parseEtDate(text))}
+        onBlur={() => setProblem(etDateProblem(text))}
       />
-      {invalid && (
+      {problem && (
         <p id={`${id}-error`} className={styles.error}>
-          {validation.invalidDate}
+          {problem === 'missing' ? validation.noSuchDate : validation.invalidDate}
         </p>
       )}
     </div>

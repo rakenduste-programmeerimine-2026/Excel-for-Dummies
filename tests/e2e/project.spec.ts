@@ -308,6 +308,9 @@ test('sort and filter the projects list', async ({ page }, testInfo) => {
   const from = page.getByLabel('Loodud alates');
   await from.fill('31.02.2026');
   await from.blur();
+  await expect(page.getByText('Sellist kuupäeva pole.')).toBeVisible();
+  await from.fill('5.3.26');
+  await from.blur();
   await expect(page.getByText('Sisesta kuupäev kujul pp.kk.aaaa.')).toBeVisible();
   await expect(page).not.toHaveURL(/from=/);
 
@@ -317,7 +320,7 @@ test('sort and filter the projects list', async ({ page }, testInfo) => {
   await expect.poll(order).toEqual(['Zoo tee 1', 'Šaht 3', 'Õie tänav 5']);
   await expect(until).toHaveValue('');
   await expect(from).toHaveValue(''); // the invalid text is gone too
-  await expect(page.getByText('Sisesta kuupäev kujul pp.kk.aaaa.')).toHaveCount(0);
+  await expect(from).not.toHaveAttribute('aria-invalid', 'true');
 
   // The search box follows Tühjenda as well.
   await page.getByLabel('Otsi projekte').fill('zoo');

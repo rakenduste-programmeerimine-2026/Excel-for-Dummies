@@ -50,6 +50,7 @@ export const validation = {
   percentRequired: 'Sisesta protsent.',
   invalidCalcType: 'Vali arvutuse tüüp.',
   invalidDate: 'Sisesta kuupäev kujul pp.kk.aaaa.',
+  noSuchDate: 'Sellist kuupäeva pole.',
   invalidOrder: 'Ridade järjekord on vahepeal muutunud. Laadi leht uuesti.',
   tooManyRows: (max: number) => `Projektis võib olla kuni ${max} rida.`,
 } as const;

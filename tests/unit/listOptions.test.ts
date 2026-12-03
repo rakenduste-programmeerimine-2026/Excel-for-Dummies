@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_OPTIONS, formatEtDate, isDefault, listHref, parseEtDate, readListOptions } from '@/app/projects/listOptions';
+import { DEFAULT_OPTIONS, etDateProblem, formatEtDate, isDefault, listHref, parseEtDate, readListOptions } from '@/app/projects/listOptions';
 
 describe('readListOptions', () => {
   it('reads every option from the URL', () => {
@@ -33,6 +33,16 @@ describe('Estonian dates (pp.kk.aaaa)', () => {
     for (const text of ['', '31.02.2026', '29.02.2026', '32.1.2026', '1.13.2026', '2026-03-05', '05/03/2026', '5.3.26', '5.3.2026x']) {
       expect(parseEtDate(text), text).toBe('');
     }
+  });
+
+  it('tells a wrong format apart from a date that does not exist', () => {
+    expect(etDateProblem('31.02.2026')).toBe('missing');
+    expect(etDateProblem('29.02.2026')).toBe('missing');
+    expect(etDateProblem('32.1.2026')).toBe('missing');
+    expect(etDateProblem('5.3.26')).toBe('format');
+    expect(etDateProblem('2026-03-05')).toBe('format');
+    expect(etDateProblem('05.03.2026')).toBeNull();
+    expect(etDateProblem('  ')).toBeNull();
   });
 
   it('formats yyyy-mm-dd for display and round-trips', () => {
