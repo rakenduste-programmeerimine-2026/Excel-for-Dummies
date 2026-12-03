@@ -92,6 +92,7 @@ One row per user, created automatically when the user signs up (see [Triggers](#
 | `address` | `text` | yes | | |
 | `tax_rate` | `numeric(5,2)` | no | | Percent, e.g. `24.00`. Set from `profiles.default_tax_rate` when the project is created. Never updated when the default changes |
 | `created_at` | `timestamptz` | yes | `now()` | |
+| `updated_at` | `timestamptz` | no | `now()` | "Viimati muudetud". Kept current by triggers when the project, its rows or its extra columns change (#98) |
 
 Index: `projects (user_id)`.
 
@@ -179,6 +180,10 @@ The app always uses the user's session (anon key + cookies). The service-role ke
 
 ## Triggers
 
+### `projects_touch`, `rows_touch_project`, `project_columns_touch_project`
+All call `touch_project()` (`security invoker`). Updating a project sets its `updated_at`; inserting, updating or
+deleting one of its rows or extra columns (including reorders) sets the parent project's `updated_at` to `now()`.
+
 ### `on_auth_user_created`
 Runs after insert on `auth.users` and creates the matching `profiles` row with the default tax rate.
 
@@ -215,10 +220,19 @@ In one transaction it:
 1. removes the key from every row of that project: `update rows set extra = extra - p_column_id::text where project_id = …`
 2. deletes the `project_columns` row
 
-### `search_projects(p_query text, p_limit int, p_offset int)`
-One page of the projects list, newest first. Returns `id, name, client, address, total_count`, where `total_count`
-is the number of matches over all pages. `p_query` matches the name, client or address, ignoring case and accents
-(`unaccent` extension, so "oie" finds "Õie"); empty or `null` lists everything. The page asks for 10 at a time (#82).
+### `search_projects(p_query text, p_limit int, p_offset int, p_sort text default 'newest', p_client text default null, p_from date default null, p_to date default null)`
+One page of the projects list. Returns `id, name, client, address, total_count`, where `total_count` is the number
+of matches over all pages. The page asks for 10 at a time (#82, #98).
+- `p_query` matches the name, client or address, ignoring case and accents (`unaccent` extension, so "oie" finds
+  "Õie"); empty or `null` lists everything.
+- `p_sort`: `newest` (default), `oldest`, `name_asc`, `name_desc` (Estonian alphabet order, `collate "et-x-icu"`)
+  or `edited` (`updated_at`, newest first). Anything else raises `22023`.
+- `p_client` matches the client ignoring case and surrounding spaces.
+- `p_from` / `p_to` filter by the creation date in Europe/Tallinn, both ends included; `null` means no limit.
+
+### `project_clients()`
+The user's distinct clients for the "Klient" filter. Names that differ only in case or surrounding spaces are one
+entry, spelled as in the most recent project. Estonian alphabet order.
 
 ## How things are created
 

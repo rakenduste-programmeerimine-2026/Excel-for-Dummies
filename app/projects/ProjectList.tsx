@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ProjectListItem } from '@/lib/queries';
 import { ui } from '@/lib/strings.et';
 import { DeleteProjectButton } from './DeleteProjectButton';
+import { isDefault, listHref, type ListOptions } from './listOptions';
 import { pageItems } from './pageItems';
 import styles from './page.module.css';
 
@@ -9,31 +10,26 @@ const t = ui.projects;
 
 type Props = {
   projects: ProjectListItem[];
-  query: string;
+  options: ListOptions;
   page: number;
   pageCount: number;
   total: number;
 };
 
-const pageHref = (query: string, page: number) => {
-  const params = new URLSearchParams();
-  if (query) params.set('q', query);
-  if (page > 1) params.set('page', String(page));
-  const search = params.toString();
-  return search ? `/projects?${search}` : '/projects';
-};
 
 /** One page of projects (already searched and paginated on the server) with "Eelmine / Järgmine" links. */
-export function ProjectList({ projects, query, page, pageCount, total }: Props) {
+export function ProjectList({ projects, options, page, pageCount, total }: Props) {
   return (
     <>
       {/* Tells screen reader users the list changed while they type. */}
       <p role="status" className={styles.srOnly}>
-        {query ? t.resultCount(total) : ''}
+        {isDefault(options) ? '' : t.resultCount(total)}
       </p>
 
       {projects.length === 0 ? (
-        <p className={styles.empty}>{t.noResults}</p>
+        <p className={styles.empty}>
+          {t.noResults} <Link href="/projects">{t.clearFilters}</Link>
+        </p>
       ) : (
         // role="list": Safari drops list semantics from a styled <ul> (flex, no bullets).
         <ul className={styles.list} role="list">
@@ -56,7 +52,7 @@ export function ProjectList({ projects, query, page, pageCount, total }: Props) 
         <nav className={styles.pagination} aria-label={t.pagination}>
           {/* At the first / last page the button stays in place, greyed out, so the layout doesn't jump. */}
           {page > 1 ? (
-            <Link href={pageHref(query, page - 1)} className={`${styles.pageButton} ${styles.previous}`}>
+            <Link href={listHref(options, page - 1)} className={`${styles.pageButton} ${styles.previous}`}>
               {t.previousPage}
             </Link>
           ) : (
@@ -73,7 +69,7 @@ export function ProjectList({ projects, query, page, pageCount, total }: Props) 
               ) : (
                 <li key={item}>
                   <Link
-                    href={pageHref(query, item)}
+                    href={listHref(options, item)}
                     className={styles.pageNumber}
                     aria-label={t.pageLabel(item)}
                     aria-current={item === page ? 'page' : undefined}
@@ -85,7 +81,7 @@ export function ProjectList({ projects, query, page, pageCount, total }: Props) 
             )}
           </ol>
           {page < pageCount ? (
-            <Link href={pageHref(query, page + 1)} className={`${styles.pageButton} ${styles.next}`}>
+            <Link href={listHref(options, page + 1)} className={`${styles.pageButton} ${styles.next}`}>
               {t.nextPage}
             </Link>
           ) : (

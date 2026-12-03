@@ -177,8 +177,37 @@
   border-radius: var(--radius);
 }
 
-.search {
+/* Search on its own row, then sort and filters side by side; they wrap on a narrow screen. */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  align-items: end;
+  gap: var(--space-3);
   margin-bottom: var(--space-4);
+}
+
+.searchField {
+  grid-column: 1 / -1;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+
+.filter .input {
+  font-weight: 400;
+}
+
+.clearFilters {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--touch-target);
+  font-weight: 600;
+  color: var(--color-primary);
 }
 
 .pagination {

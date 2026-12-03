@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { calcProject, type CalcType } from '@/lib/calc';
+import type { ListOptions } from '@/app/projects/listOptions';
 import type { ExportData } from '@/lib/excel/types';
 import type { Database, Json } from '@/lib/types.db';
 
@@ -232,20 +233,25 @@ export const PROJECTS_PAGE_SIZE = 10;
 export type ProjectListItem = { id: string; name: string; client: string | null; address: string | null };
 
 /**
- * One page of the user's projects for the projects list, newest first, filtered by `query`
- * (name, client or address; case and accents ignored). Runs as the user, so RLS applies.
- * A page past the end (e.g. after deleting the last project on it) falls back to page 1.
+ * One page of the user's projects for the projects list: searched by `options.q` (name, client or
+ * address; case and accents ignored), sorted and filtered by the other options. Runs as the user,
+ * so RLS applies. A page past the end (e.g. after deleting the last project on it) falls back to page 1.
  */
 export async function searchProjects(
   supabase: Supabase,
-  query: string,
+  options: ListOptions,
   page: number,
 ): Promise<{ projects: ProjectListItem[]; page: number; pageCount: number; total: number }> {
   const load = async (p: number) => {
     const { data, error } = await supabase.rpc('search_projects', {
-      p_query: query,
+      p_query: options.q,
       p_limit: PROJECTS_PAGE_SIZE,
       p_offset: (p - 1) * PROJECTS_PAGE_SIZE,
+      p_sort: options.sort,
+      // Filters that aren't set are left out, so the function's defaults (no filter) apply.
+      ...(options.client && { p_client: options.client }),
+      ...(options.from && { p_from: options.from }),
+      ...(options.to && { p_to: options.to }),
     });
     if (error) throw new Error(`Loading projects failed: ${error.message}`);
     return data ?? [];
@@ -260,4 +266,11 @@ export async function searchProjects(
     pageCount: Math.max(1, Math.ceil(total / PROJECTS_PAGE_SIZE)),
     total,
   };
+}
+
+/** The user's clients for the "Klient" filter (case variants merged), Estonian alphabet order. */
+export async function projectClients(supabase: Supabase): Promise<string[]> {
+  const { data, error } = await supabase.rpc('project_clients');
+  if (error) throw new Error(`Loading clients failed: ${error.message}`);
+  return (data ?? []).map((row) => row.client);
 }

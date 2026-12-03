@@ -256,3 +256,44 @@ test.describe('login before the page has loaded', () => {
     await expect(page.getByLabel('E-post')).toBeVisible(); // still on the login form
   });
 });
+
+test('sort and filter the projects list', async ({ page }, testInfo) => {
+  test.slow(); // creates 3 projects through the UI
+  await openLogin(page);
+  await page.getByRole('button', { name: 'Loo konto' }).click();
+  await page.getByLabel('E-post').fill(`e2e-sort-${Date.now()}-${testInfo.project.name}@example.com`);
+  await page.getByLabel('Parool', { exact: true }).fill('parool123');
+  await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+
+  // Created in this order: newest first is Zoo, Šaht, Õie.
+  for (const [name, client] of [['Õie tänav 5', 'Mari Maasikas'], ['Šaht 3', 'Jüri Kask'], ['Zoo tee 1', 'mari maasikas']] as const) {
+    await page.goto('/projects');
+    await page.getByRole('button', { name: '+ Uus projekt' }).click();
+    await page.getByLabel('Nimi').fill(name);
+    await page.getByRole('dialog').getByLabel('Klient').fill(client);
+    await page.getByRole('button', { name: 'Loo projekt' }).click();
+    await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
+  }
+  await page.goto('/projects');
+  const order = () => page.locator('main ul > li a > span:first-child').allTextContents();
+  await expect(page.locator('main ul > li')).toHaveCount(3);
+  expect(await order()).toEqual(['Zoo tee 1', 'Šaht 3', 'Õie tänav 5']);
+
+  // Name A–Ü in Estonian order (Š after S, Õ after Z); applies straight away.
+  await page.getByLabel('Sorteeri').selectOption({ label: 'Nimi A–Ü' });
+  await expect(page).toHaveURL(/\/projects\?sort=name_asc$/);
+  await expect.poll(order).toEqual(['Šaht 3', 'Zoo tee 1', 'Õie tänav 5']);
+
+  // Client filter: case variants are one entry and both projects match.
+  const clientFilter = page.getByRole('combobox', { name: 'Klient' });
+  await expect(clientFilter.locator('option')).toHaveText(['Kõik kliendid', 'Jüri Kask', 'mari maasikas']);
+  await clientFilter.selectOption({ label: 'mari maasikas' });
+  await expect.poll(order).toEqual(['Zoo tee 1', 'Õie tänav 5']);
+  await expect(page).toHaveURL(/sort=name_asc/); // the sort is kept
+
+  // "Tühjenda" resets everything.
+  await page.getByRole('link', { name: 'Tühjenda' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect.poll(order).toEqual(['Zoo tee 1', 'Šaht 3', 'Õie tänav 5']);
+});
