@@ -16,17 +16,42 @@ describe('colLetter', () => {
   it.each([0, -1, 1.5, 16_385, Number.NaN])('rejects %s', (index) => expect(() => colLetter(index)).toThrow(RangeError));
 });
 
+const dated = { date: '2026-11-02', calc_type: 'qty_price' } as const;
+const fixed = { date: null, calc_type: 'fixed' } as const;
+const percent = { date: null, calc_type: 'percent' } as const;
+
 describe('sheetLayout: letters move with the number of extra columns', () => {
   it.each([
     [0, { quantity: 'D', unitPrice: 'F', total: 'G' }],
     [1, { quantity: 'E', unitPrice: 'G', total: 'H' }],
     [3, { quantity: 'G', unitPrice: 'I', total: 'J' }],
     [25, { quantity: 'AC', unitPrice: 'AE', total: 'AF' }],
-  ])('%i extra columns', (extras, letters) => expect(sheetLayout(extras, 3).letter).toEqual(letters));
+  ])('%i extra columns', (extras, letters) => expect(sheetLayout(extras, [dated, fixed, fixed]).letter).toEqual(letters));
 
   it('puts the totals block one empty row below the table', () => {
-    expect(sheetLayout(1, 5).totalsRow).toEqual({ subtotal: 11, taxRate: 12, tax: 13, total: 14 });
-    expect(sheetLayout(1, 0).totalsRow).toEqual({ subtotal: 6, taxRate: 7, tax: 8, total: 9 });
+    expect(sheetLayout(1, Array(5).fill(fixed)).totalsRow).toEqual({ subtotal: 11, taxRate: 12, tax: 13, total: 14 });
+    expect(sheetLayout(1, []).totalsRow).toEqual({ subtotal: 6, taxRate: 7, tax: 8, total: 9 });
+  });
+});
+
+describe('sheetLayout: Kuupäev, Kogus and Ühik only when used', () => {
+  it('drops Kuupäev when no row has a date', () => {
+    const { col } = sheetLayout(0, [{ ...dated, date: null }]);
+    expect(col).toMatchObject({ no: 1, date: null, description: 2, quantity: 3, unit: 4, unitPrice: 5, total: 6 });
+  });
+
+  it('drops Kogus and Ühik when every row is a fixed amount', () => {
+    const layout = sheetLayout(1, [fixed, { ...fixed, date: '2026-11-02' }]);
+    expect(layout.col).toMatchObject({ date: 2, description: 3, firstExtra: 4, quantity: null, unit: null, unitPrice: 5, total: 6 });
+    expect(layout.letter).toEqual({ quantity: null, unitPrice: 'E', total: 'F' });
+  });
+
+  it('keeps Kogus and Ühik for percent rows, whose percent lives in the Kogus cell', () => {
+    expect(sheetLayout(0, [fixed, percent]).col).toMatchObject({ quantity: 3, unit: 4 });
+  });
+
+  it('an empty project has Nr | Kirjeldus | Ühiku hind | Summa', () => {
+    expect(sheetLayout(0, []).columnCount).toBe(4);
   });
 });
 
@@ -82,7 +107,14 @@ describe('buildWorksheet layout (Estonian)', () => {
   it('exports a project with zero rows', () => {
     const sheet = sheetFor(mockupProject({ rows: [] }));
     expect(sheet.getCell('C5').value).toBeNull();
-    expect(sheet.getCell('G6').value).toBe('Vahesumma');
+    expect(sheet.getCell('D6').value).toBe('Vahesumma');
+  });
+
+  it('a fixed-amount-only project without dates: Nr | Kirjeldus | extra | Ühiku hind | Summa', () => {
+    const sheet = sheetFor(mockupProject({ rows: [fixedRow('Transport', 40), fixedRow('Prügivedu', 60)] }));
+    expect(rowValues(sheet, 4)).toEqual(['Nr', 'Kirjeldus', 'Ruum', 'Ühiku hind', 'Summa']);
+    expect(rowValues(sheet, 5)).toEqual([1, 'Transport', undefined, 40, { formula: 'D5', result: 40 }]);
+    expect(sheet.getCell('E8').value).toMatchObject({ formula: 'SUM(E5:E6)', result: 100 });
   });
 });
 

@@ -55,17 +55,18 @@ describe('column letters follow the extra columns', () => {
 });
 
 describe('edge cases', () => {
+  // No dates in these rows, so there is no Kuupäev column and everything after Nr moves one left.
   it('a percent row as the first row is the formula 0', () => {
     const sheet = sheetFor(mockupProject({ columns: [], rows: [pctRow('Juurdehindlus', 15), fixedRow('Töö', 100)] }));
-    expect(formula(sheet, 'G5')).toBe('0');
-    expect(result(sheet, 'G5')).toBe(0);
-    expect(formula(sheet, 'G6')).toBe('F6');
+    expect(formula(sheet, 'F5')).toBe('0');
+    expect(result(sheet, 'F5')).toBe(0);
+    expect(formula(sheet, 'F6')).toBe('E6');
   });
 
   it('a project with zero rows exports with totals of 0', () => {
-    const sheet = sheetFor(mockupProject({ columns: [], rows: [] }));
-    expect(formula(sheet, 'G6')).toBe('0');
-    expect([6, 8, 9].map((r) => result(sheet, `G${r}`))).toEqual([0, 0, 0]);
+    const sheet = sheetFor(mockupProject({ columns: [], rows: [] })); // Nr | Kirjeldus | Ühiku hind | Summa
+    expect(formula(sheet, 'D6')).toBe('0');
+    expect([6, 8, 9].map((r) => result(sheet, `D${r}`))).toEqual([0, 0, 0]);
   });
 
   it('a 0 % tax rate', () => {
@@ -83,13 +84,13 @@ describe('edge cases', () => {
         rows: [qtyRow('Seinte krohvimine', 10, 'm²', 4.5), qtyRow('Tööjõud', 8, 'h', 25), fixedRow('Transport', 30), pctRow('Allahindlus', -10)],
       }),
     );
-    expect([5, 6, 7, 8].map((r) => result(sheet, `G${r}`))).toEqual([45, 200, 30, -27.5]);
-    expect([10, 12, 13].map((r) => result(sheet, `G${r}`))).toEqual([247.5, 59.4, 306.9]);
+    expect([5, 6, 7, 8].map((r) => result(sheet, `F${r}`))).toEqual([45, 200, 30, -27.5]);
+    expect([10, 12, 13].map((r) => result(sheet, `F${r}`))).toEqual([247.5, 59.4, 306.9]);
   });
 
   it('no calculated cell holds a plain number', () => {
     const sheet = sheetFor(mockupProject({ rows: [qtyRow('A', 3, 'h', 25), pctRow('B', 10), fixedRow('C', 5), pctRow('D', -5)] }));
-    for (const r of [5, 6, 7, 8, 10, 12, 13]) expect(formula(sheet, `H${r}`), `H${r}`).toBeTruthy();
+    for (const r of [5, 6, 7, 8, 10, 12, 13]) expect(formula(sheet, `G${r}`), `G${r}`).toBeTruthy();
   });
 });
 
@@ -109,8 +110,8 @@ describe('the saved .xlsx file', () => {
     const file = await buildWorkbook(mockupProject({ columns: [], rows: [] }));
     const xml = await (await JSZip.loadAsync(file)).file('xl/worksheets/sheet1.xml')!.async('string');
     // Cells may carry a style attribute (s="…") once they are formatted.
-    expect(xml).toMatch(/<c r="G6"[^>]*><f>0<\/f><v>0<\/v><\/c>/);
-    expect(xml).toMatch(/<c r="G8"[^>]*><f>ROUND\(G6\*G7,2\)<\/f><v>0<\/v><\/c>/);
-    expect(xml).toMatch(/<c r="G9"[^>]*><f>G6\+G8<\/f><v>0<\/v><\/c>/);
+    expect(xml).toMatch(/<c r="D6"[^>]*><f>0<\/f><v>0<\/v><\/c>/);
+    expect(xml).toMatch(/<c r="D8"[^>]*><f>ROUND\(D6\*D7,2\)<\/f><v>0<\/v><\/c>/);
+    expect(xml).toMatch(/<c r="D9"[^>]*><f>D6\+D8<\/f><v>0<\/v><\/c>/);
   });
 });

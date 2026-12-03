@@ -61,6 +61,9 @@ Letters come from `colLetter`; with 0 or 3 extra columns, everything after *Kirj
 - Every formula cell also stores its **cached result** from `calcProject`.
 - Money: `#,##0.00 "€"` with negatives in red; dates `dd.mm.yyyy`; percents `0.00%`.
 - Thin borders on the table, auto column widths, header frozen (rows 1–4 stay visible). The totals block is bold.
+- **Kuupäev** only appears when at least one row has a date. **Kogus** and **Ühik** only appear when at least one row is
+  `qty_price` or `percent` (a percent row keeps its percent in the Kogus cell). Missing columns shift everything to their
+  right one place left, e.g. only fixed amounts and no dates: `Nr | Kirjeldus | [extra…] | Ühiku hind | Summa` (#81).
 - Zero rows: header and totals only, with every total `=0`.
 - Fields a row's type doesn't use stay empty in the file, even if the DB still holds a value.
 - Sheet name: the project name with `\ / ? * [ ] :` removed, cut to 31 characters.
