@@ -160,6 +160,7 @@ export const ui = {
     downloadExcel: 'Laadi alla Excel',
   },
   table: {
+    caption: 'Projekti read',
     columns: {
       no: 'Nr',
       description: 'Kirjeldus',

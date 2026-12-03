@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useReducer, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useId, useMemo, useReducer, useRef, useState, type DragEvent } from 'react';
 import * as rowActions from '@/app/projects/[id]/actions';
 import { calcProject } from '@/lib/calc';
 import { MAX_ROWS } from '@/lib/limits';
@@ -34,6 +34,7 @@ type Props = {
 
 export function TableEditor({ projectId, initialRows, taxRate }: Props) {
   const [rows, dispatch] = useReducer(rowsReducer, initialRows);
+  const captionId = useId();
   const [status, setStatus] = useState<SaveStatus>({ state: 'idle' });
   const [saver] = useState(() => new Autosaver(projectId, rowActions, setStatus));
   const full = rows.length >= MAX_ROWS;
@@ -134,22 +135,26 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
       {rows.length === 0 ? (
         <p className={styles.empty}>{t.empty}</p>
       ) : (
-        <div className={styles.scroll}>
+        // Focusable named region: keyboard users can scroll the table sideways when it's wider than the screen.
+        <div className={styles.scroll} tabIndex={0} role="region" aria-labelledby={captionId}>
           <table className={styles.table}>
+            <caption id={captionId} className={styles.srOnly}>
+              {t.caption}
+            </caption>
             <thead>
               <tr>
-                <th className={styles.no}>{t.columns.no}</th>
-                <th>{t.columns.description}</th>
-                <th>{t.columns.calcType}</th>
+                <th scope="col" className={styles.no}>{t.columns.no}</th>
+                <th scope="col">{t.columns.description}</th>
+                <th scope="col">{t.columns.calcType}</th>
                 {showQuantity && (
                   <>
-                    <th>{t.columns.quantity}</th>
-                    <th>{t.columns.unit}</th>
+                    <th scope="col">{t.columns.quantity}</th>
+                    <th scope="col">{t.columns.unit}</th>
                   </>
                 )}
-                <th>{t.columns.unitPrice}</th>
-                <th className={styles.total}>{t.columns.total}</th>
-                <th>
+                <th scope="col">{t.columns.unitPrice}</th>
+                <th scope="col" className={styles.total}>{t.columns.total}</th>
+                <th scope="col">
                   <span className={styles.srOnly}>{t.columns.actions}</span>
                 </th>
               </tr>
