@@ -34,7 +34,8 @@ export function ProjectList({ projects, query, page, pageCount, total }: Props) 
       {projects.length === 0 ? (
         <p className={styles.empty}>{t.noResults}</p>
       ) : (
-        <ul className={styles.list}>
+        // role="list": Safari drops list semantics from a styled <ul> (flex, no bullets).
+        <ul className={styles.list} role="list">
           {projects.map((project) => {
             const details = [project.client, project.address].filter(Boolean).join(' · ');
             return (

@@ -23,7 +23,7 @@ export function ProjectSearch({ query }: { query: string }) {
   }
 
   return (
-    <>
+    <search>
       <label htmlFor="project-search" className={styles.srOnly}>
         {t.search}
       </label>
@@ -34,8 +34,11 @@ export function ProjectSearch({ query }: { query: string }) {
         defaultValue={query}
         placeholder={t.searchPlaceholder}
         autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="search"
         onChange={(e) => search(e.target.value)}
       />
-    </>
+    </search>
   );
 }

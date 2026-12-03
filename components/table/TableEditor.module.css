@@ -61,6 +61,7 @@
   margin-right: var(--space-1);
   color: var(--color-muted);
   cursor: grab;
+  -webkit-user-select: none; /* Safari */
   user-select: none;
 }
 
