@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ProjectListItem } from '@/lib/queries';
 import { ui } from '@/lib/strings.et';
 import { DeleteProjectButton } from './DeleteProjectButton';
+import { pageItems } from './pageItems';
 import styles from './page.module.css';
 
 const t = ui.projects;
@@ -53,20 +54,44 @@ export function ProjectList({ projects, query, page, pageCount, total }: Props) 
 
       {pageCount > 1 && (
         <nav className={styles.pagination} aria-label={t.pagination}>
+          {/* At the first / last page the button stays in place, greyed out, so the layout doesn't jump. */}
           {page > 1 ? (
-            <Link href={pageHref(query, page - 1)} className={styles.pageLink}>
+            <Link href={pageHref(query, page - 1)} className={`${styles.pageButton} ${styles.previous}`}>
               {t.previousPage}
             </Link>
           ) : (
-            <span />
+            <span className={`${styles.pageButton} ${styles.previous}`} aria-disabled="true">
+              {t.previousPage}
+            </span>
           )}
-          <span aria-current="page">{t.pageOf(page, pageCount)}</span>
+          <ol className={styles.pageNumbers}>
+            {pageItems(page, pageCount).map((item, i) =>
+              item === '…' ? (
+                <li key={`gap-${i}`} className={styles.pageGap} aria-hidden="true">
+                  …
+                </li>
+              ) : (
+                <li key={item}>
+                  <Link
+                    href={pageHref(query, item)}
+                    className={styles.pageNumber}
+                    aria-label={t.pageLabel(item)}
+                    aria-current={item === page ? 'page' : undefined}
+                  >
+                    {item}
+                  </Link>
+                </li>
+              ),
+            )}
+          </ol>
           {page < pageCount ? (
-            <Link href={pageHref(query, page + 1)} className={styles.pageLink}>
+            <Link href={pageHref(query, page + 1)} className={`${styles.pageButton} ${styles.next}`}>
               {t.nextPage}
             </Link>
           ) : (
-            <span />
+            <span className={`${styles.pageButton} ${styles.next}`} aria-disabled="true">
+              {t.nextPage}
+            </span>
           )}
         </nav>
       )}

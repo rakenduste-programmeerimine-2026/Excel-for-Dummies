@@ -182,21 +182,89 @@
 }
 
 .pagination {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'previous numbers next';
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin-top: var(--space-6);
 }
 
-/* Big touch target on a phone. */
-.pageLink {
+/* Same look as "Seaded" / "Logi välja" in the header. */
+.pageButton {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-3);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.pageButton[aria-disabled='true'] {
+  color: var(--color-muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.previous {
+  grid-area: previous;
+  justify-self: start;
+}
+
+.next {
+  grid-area: next;
+  justify-self: end;
+}
+
+.pageNumbers {
+  grid-area: numbers;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Green circles: the current page filled, the others outlined. */
+.pageNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--color-primary);
+  border: 2px solid var(--color-primary);
+  border-radius: 50%;
+}
+
+.pageNumber[aria-current='page'] {
+  color: var(--color-primary-text);
+  background: var(--color-primary);
+}
+
+.pageGap {
+  min-width: 1.5rem;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+/* Phone: the numbers get their own row above the two buttons. */
+@media (width < 640px) {
+  .pagination {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      'numbers numbers'
+      'previous next';
+  }
 }
 
 .srOnly {
