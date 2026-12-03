@@ -104,7 +104,7 @@ export function ProjectDialog({ defaultTaxRate, project }: Props) {
               name="address"
               defaultValue={project?.address ?? ''}
               maxLength={300}
-              autoComplete="street-address"
+              autoComplete="off" // the client's address: don't offer the user's own"
             />
           </div>
           <div className={styles.field}>
