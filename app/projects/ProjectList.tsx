@@ -1,44 +1,41 @@
-'use client';
-
 import Link from 'next/link';
-import { useState } from 'react';
+import type { ProjectListItem } from '@/lib/queries';
 import { ui } from '@/lib/strings.et';
 import { DeleteProjectButton } from './DeleteProjectButton';
-import { matchesSearch, type SearchableProject } from './matchesSearch';
 import styles from './page.module.css';
 
 const t = ui.projects;
 
-type Project = SearchableProject & { id: string };
+type Props = {
+  projects: ProjectListItem[];
+  query: string;
+  page: number;
+  pageCount: number;
+  total: number;
+};
 
-export function ProjectList({ projects }: { projects: Project[] }) {
-  const [query, setQuery] = useState('');
-  const shown = projects.filter((project) => matchesSearch(project, query));
+const pageHref = (query: string, page: number) => {
+  const params = new URLSearchParams();
+  if (query) params.set('q', query);
+  if (page > 1) params.set('page', String(page));
+  const search = params.toString();
+  return search ? `/projects?${search}` : '/projects';
+};
 
+/** One page of projects (already searched and paginated on the server) with "Eelmine / Järgmine" links. */
+export function ProjectList({ projects, query, page, pageCount, total }: Props) {
   return (
     <>
-      <label htmlFor="project-search" className={styles.srOnly}>
-        {t.search}
-      </label>
-      <input
-        id="project-search"
-        type="search"
-        className={`${styles.input} ${styles.search}`}
-        value={query}
-        placeholder={t.searchPlaceholder}
-        autoComplete="off"
-        onChange={(e) => setQuery(e.target.value)}
-      />
       {/* Tells screen reader users the list changed while they type. */}
       <p role="status" className={styles.srOnly}>
-        {query.trim() ? t.resultCount(shown.length) : ''}
+        {query ? t.resultCount(total) : ''}
       </p>
 
-      {shown.length === 0 ? (
+      {projects.length === 0 ? (
         <p className={styles.empty}>{t.noResults}</p>
       ) : (
         <ul className={styles.list}>
-          {shown.map((project) => {
+          {projects.map((project) => {
             const details = [project.client, project.address].filter(Boolean).join(' · ');
             return (
               <li key={project.id} className={styles.card}>
@@ -51,6 +48,26 @@ export function ProjectList({ projects }: { projects: Project[] }) {
             );
           })}
         </ul>
+      )}
+
+      {pageCount > 1 && (
+        <nav className={styles.pagination} aria-label={t.pagination}>
+          {page > 1 ? (
+            <Link href={pageHref(query, page - 1)} className={styles.pageLink}>
+              {t.previousPage}
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span aria-current="page">{t.pageOf(page, pageCount)}</span>
+          {page < pageCount ? (
+            <Link href={pageHref(query, page + 1)} className={styles.pageLink}>
+              {t.nextPage}
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
       )}
     </>
   );

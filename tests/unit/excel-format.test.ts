@@ -76,17 +76,18 @@ describe('styling', () => {
 describe('auto-sized column widths', () => {
   it('fits the longest value and stays between 6 and 50', () => {
     const long = 'Seinte krohvimine ja värvimine kahes kihis';
+    // No dates: Nr | Kirjeldus | Ruum | Kogus | Ühik | Ühiku hind | Summa
     const sheet = sheetFor(mockupProject({ rows: [fixedRow(long, 1234567.89), pctRow('Allahindlus', -10)] }));
-    expect(sheet.getColumn(3).width).toBe(Math.ceil(long.length * 1.1) + 2); // Kirjeldus
+    expect(sheet.getColumn(2).width).toBe(Math.ceil(long.length * 1.1) + 2); // Kirjeldus
     expect(sheet.getColumn(1).width).toBe(6); // "Nr" -> minimum, not widened by the business name in A1
-    expect(sheet.getColumn(8).width).toBeGreaterThanOrEqual('1 234 567,89 €'.length);
+    expect(sheet.getColumn(7).width).toBeGreaterThanOrEqual('1 234 567,89 €'.length);
     const huge = sheetFor(mockupProject({ rows: [fixedRow('x'.repeat(200), 1)] }));
-    expect(huge.getColumn(3).width).toBe(50);
+    expect(huge.getColumn(2).width).toBe(50);
   });
 
   it('works for a project with zero rows', () => {
-    const sheet = sheetFor(mockupProject({ rows: [] }));
-    expect(sheet.getColumn(8).width).toBeGreaterThanOrEqual(6);
+    const sheet = sheetFor(mockupProject({ rows: [] })); // Nr | Kirjeldus | Ruum | Ühiku hind | Summa
+    expect(sheet.getColumn(5).width).toBeGreaterThanOrEqual(6);
   });
 });
 

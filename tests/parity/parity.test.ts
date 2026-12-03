@@ -87,7 +87,7 @@ describe.skipIf(!available)('lib/calc.ts and the Excel formulas give the same to
   it.each(Object.keys(cases))('%s', (name) => {
     const data = cases[name]!;
     const sheet = sheets[name]!;
-    const layout = sheetLayout(data.columns.length, data.rows.length);
+    const layout = sheetLayout(data.columns.length, data.rows);
     const cell = (row: number) => {
       const text = sheet[row - 1]?.[layout.col.total - 1] ?? '';
       expect(text, `row ${row} was not recalculated`).not.toBe(SENTINEL);

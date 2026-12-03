@@ -28,7 +28,7 @@ export function sheetName(projectName: string): string {
 
 /** Builds the worksheet. Exposed separately so tests can inspect the cells. */
 export function buildWorksheet(workbook: ExcelJS.Workbook, data: ExportData): ExcelJS.Worksheet {
-  const layout = sheetLayout(data.columns.length, data.rows.length);
+  const layout = sheetLayout(data.columns.length, data.rows);
   const { col } = layout;
   const sheet = workbook.addWorksheet(sheetName(data.project.name));
 
@@ -39,26 +39,36 @@ export function buildWorksheet(workbook: ExcelJS.Workbook, data: ExportData): Ex
     .join(' · ');
 
   const h = xlsx.headers;
-  const headers = [h.no, h.date, h.description, ...data.columns.map((c) => c.name), h.quantity, h.unit, h.unitPrice, h.total];
-  headers.forEach((text, i) => (sheet.getCell(HEADER_ROW, i + 1).value = text));
+  const headers: [number | null, string][] = [
+    [col.no, h.no],
+    [col.date, h.date],
+    [col.description, h.description],
+    ...data.columns.map((c, j): [number, string] => [col.firstExtra + j, c.name]),
+    [col.quantity, h.quantity],
+    [col.unit, h.unit],
+    [col.unitPrice, h.unitPrice],
+    [col.total, h.total],
+  ];
+  for (const [c, text] of headers) if (c !== null) sheet.getCell(HEADER_ROW, c).value = text;
 
   data.rows.forEach((row, i) => {
     const r = layout.firstDataRow + i;
     sheet.getCell(r, col.no).value = i + 1;
-    if (row.date) sheet.getCell(r, col.date).value = excelDate(row.date);
+    if (row.date && col.date !== null) sheet.getCell(r, col.date).value = excelDate(row.date);
     sheet.getCell(r, col.description).value = row.description;
     data.columns.forEach((c, j) => {
       const text = row.extra[c.id];
       if (text) sheet.getCell(r, col.firstExtra + j).value = text;
     });
     // Only the fields this row's type uses are written, even if the database still holds others.
-    if (row.calc_type === 'qty_price') {
+    // Kogus/Ühik exist whenever a qty_price or percent row does (sheetLayout).
+    if (row.calc_type === 'qty_price' && col.quantity !== null && col.unit !== null) {
       sheet.getCell(r, col.quantity).value = row.quantity ?? 0;
       if (row.unit) sheet.getCell(r, col.unit).value = row.unit;
       sheet.getCell(r, col.unitPrice).value = row.unit_price ?? 0;
     } else if (row.calc_type === 'fixed') {
       sheet.getCell(r, col.unitPrice).value = row.unit_price ?? 0;
-    } else {
+    } else if (col.quantity !== null && col.unit !== null) {
       sheet.getCell(r, col.quantity).value = (row.percent ?? 0) / 100;
       sheet.getCell(r, col.unit).value = xlsx.percentUnit;
     }
@@ -85,7 +95,8 @@ export function buildWorksheet(workbook: ExcelJS.Workbook, data: ExportData): Ex
  */
 function writeFormulas(sheet: ExcelJS.Worksheet, data: ExportData, layout: SheetLayout): void {
   const totals = calcProject(data.rows, data.project.tax_rate);
-  const { quantity: Q, unitPrice: P, total: T } = layout.letter;
+  const { unitPrice: P, total: T } = layout.letter;
+  const Q = layout.letter.quantity ?? ''; // only used by qty_price and percent rows, which always have the column
   const first = layout.firstDataRow;
   const cell = (r: number) => sheet.getCell(r, layout.col.total);
 

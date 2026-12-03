@@ -181,6 +181,24 @@
   margin-bottom: var(--space-4);
 }
 
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* Big touch target on a phone. */
+.pageLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

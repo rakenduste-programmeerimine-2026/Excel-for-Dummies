@@ -226,3 +226,38 @@ export async function getProjectForEditor(supabase: Supabase, projectId: string)
     rows: (rows.data ?? []).map(toRowData),
   };
 }
+
+export const PROJECTS_PAGE_SIZE = 10;
+
+export type ProjectListItem = { id: string; name: string; client: string | null; address: string | null };
+
+/**
+ * One page of the user's projects for the projects list, newest first, filtered by `query`
+ * (name, client or address; case and accents ignored). Runs as the user, so RLS applies.
+ * A page past the end (e.g. after deleting the last project on it) falls back to page 1.
+ */
+export async function searchProjects(
+  supabase: Supabase,
+  query: string,
+  page: number,
+): Promise<{ projects: ProjectListItem[]; page: number; pageCount: number; total: number }> {
+  const load = async (p: number) => {
+    const { data, error } = await supabase.rpc('search_projects', {
+      p_query: query,
+      p_limit: PROJECTS_PAGE_SIZE,
+      p_offset: (p - 1) * PROJECTS_PAGE_SIZE,
+    });
+    if (error) throw new Error(`Loading projects failed: ${error.message}`);
+    return data ?? [];
+  };
+  let current = Number.isInteger(page) && page > 1 ? page : 1;
+  let rows = await load(current);
+  if (rows.length === 0 && current > 1) rows = await load((current = 1));
+  const total = Number(rows[0]?.total_count ?? 0);
+  return {
+    projects: rows.map(({ id, name, client, address }) => ({ id, name, client, address })),
+    page: current,
+    pageCount: Math.max(1, Math.ceil(total / PROJECTS_PAGE_SIZE)),
+    total,
+  };
+}

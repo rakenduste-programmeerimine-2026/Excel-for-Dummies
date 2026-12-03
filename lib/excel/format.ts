@@ -44,7 +44,7 @@ export function formatSheet(sheet: ExcelJS.Worksheet, layout: SheetLayout): void
     cell.font = { ...FONT, bold: true };
     cell.fill = HEADER_FILL;
     cell.border = BOX;
-    cell.alignment = { vertical: 'middle', horizontal: c >= col.quantity && c !== col.unit ? 'right' : 'left' };
+    cell.alignment = { vertical: 'middle', horizontal: c >= (col.quantity ?? col.unitPrice) && c !== col.unit ? 'right' : 'left' };
   }
   sheet.getRow(HEADER_ROW).height = 20;
   sheet.views = [{ state: 'frozen', xSplit: 0, ySplit: HEADER_ROW }];
@@ -56,14 +56,16 @@ export function formatSheet(sheet: ExcelJS.Worksheet, layout: SheetLayout): void
       sheet.getCell(r, c).font = FONT;
     }
     sheet.getCell(r, col.no).alignment = { horizontal: 'center' };
-    sheet.getCell(r, col.date).numFmt = DATE_FORMAT;
+    if (col.date !== null) sheet.getCell(r, col.date).numFmt = DATE_FORMAT;
     sheet.getCell(r, col.unitPrice).numFmt = MONEY_FORMAT;
     sheet.getCell(r, col.total).numFmt = MONEY_FORMAT;
     sheet.getCell(r, col.description).alignment = { wrapText: true, vertical: 'top' };
-    const quantity = sheet.getCell(r, col.quantity);
-    // A percent row stores its percent as a fraction in the quantity column.
-    const isPercentRow = typeof quantity.value === 'number' && sheet.getCell(r, col.unitPrice).value === null;
-    if (isPercentRow) quantity.numFmt = PERCENT_FORMAT;
+    if (col.quantity !== null) {
+      const quantity = sheet.getCell(r, col.quantity);
+      // A percent row stores its percent as a fraction in the quantity column.
+      const isPercentRow = typeof quantity.value === 'number' && sheet.getCell(r, col.unitPrice).value === null;
+      if (isPercentRow) quantity.numFmt = PERCENT_FORMAT;
+    }
   }
 
   // Totals block: bold. Labels are right-aligned so long ones spill into the empty cells on their left.
