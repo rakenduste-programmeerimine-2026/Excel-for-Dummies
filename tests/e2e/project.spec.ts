@@ -200,6 +200,13 @@ test('↑/↓ keep keyboard focus and announce the new position', async ({ page 
   await expect(saveStatus(page)).toHaveText('Salvestatud');
   const announcement = page.getByRole('status').filter({ hasText: 'on nüüd' });
 
+  // The table is named, and its scroll area is a focusable region (keyboard users can scroll it sideways).
+  await expect(page.getByRole('table', { name: 'Projekti read' })).toBeVisible();
+  const region = page.getByRole('region', { name: 'Projekti read' });
+  await region.focus();
+  await expect(region).toBeFocused();
+  if (testInfo.project.name === 'desktop') await expect(page.getByRole('columnheader', { name: 'Summa' })).toBeVisible();
+
   // Up twice: focus follows the row, and at the top it moves to ↓ (↑ is now disabled).
   await page.getByLabel('Liiguta üles, rida 3').focus();
   await page.keyboard.press('Enter');
