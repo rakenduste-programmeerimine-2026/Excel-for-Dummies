@@ -81,6 +81,9 @@ export function fakeSupabase(tables: Tables, options: FakeOptions = {}) {
           const created: Row[] = items.map((item) => ({ id: randomUUID(), created_at: String(clock++), ...item }));
           if (!created.every((r) => visible(table, r) || (table === 'projects' && r.user_id === user?.id))) return { data: null, error: rlsError };
           if (created.some((r) => store.some((s) => s.id === r.id))) return { data: null, error: { message: 'duplicate key', code: '23505' } };
+          // Same errcode as the max-rows trigger (supabase/migrations/*_max_rows.sql).
+          if (table === 'rows' && created.some((r) => store.filter((s) => s.project_id === r.project_id).length >= 50))
+            return { data: null, error: { message: 'project already has 50 rows', code: '54000' } };
           store.push(...created);
           return { data: returning ? withColumns(created) : null, error: null };
         }

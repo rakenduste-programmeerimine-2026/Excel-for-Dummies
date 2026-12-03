@@ -28,7 +28,7 @@ type Props = {
   isFirst: boolean;
   isLast: boolean;
   dispatch: Dispatch<RowsAction>;
-  onDuplicate: () => void;
+  onDuplicate?: () => void; // missing when the project is full
   /** False when no row is "Kogus × hind": the Kogus and Ühik columns are hidden. */
   showQuantity: boolean;
 };

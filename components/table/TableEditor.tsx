@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import * as rowActions from '@/app/projects/[id]/actions';
 import { calcProject } from '@/lib/calc';
-import { ui } from '@/lib/strings.et';
+import { MAX_ROWS } from '@/lib/limits';
+import { ui, validation } from '@/lib/strings.et';
 import { Autosaver, type SaveStatus } from './autosave';
 import { RowEditor } from './RowEditor';
 import { rowsReducer, toEditorRow, toRowInput, type RowsAction } from './rowsReducer';
@@ -41,6 +42,7 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
         dispatch({ type: 'fillEmpty', id: saved.id, values: { quantity, unit_price, percent } });
       }),
   );
+  const full = rows.length >= MAX_ROWS;
   const showQuantity = rows.some((row) => row.calc_type === 'qty_price');
   const totals = useMemo(() => calcProject(rows.map(toRowInput), taxRate), [rows, taxRate]);
 
@@ -116,7 +118,7 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
                   isFirst={index === 0}
                   isLast={index === rows.length - 1}
                   dispatch={apply}
-                  onDuplicate={() => apply({ type: 'duplicate', id: row.id, newId: newId() })}
+                  onDuplicate={full ? undefined : () => apply({ type: 'duplicate', id: row.id, newId: newId() })}
                   showQuantity={showQuantity}
                 />
               ))}
@@ -125,9 +127,10 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
         </div>
       )}
 
-      <button type="button" className={styles.addButton} onClick={() => apply({ type: 'add', id: newId() })}>
+      <button type="button" className={styles.addButton} disabled={full} onClick={() => apply({ type: 'add', id: newId() })}>
         + {t.addRow}
       </button>
+      {full && <p className={styles.limitNote}>{validation.tooManyRows(MAX_ROWS)}</p>}
 
       <TotalsBlock totals={totals} taxRate={taxRate} />
     </section>

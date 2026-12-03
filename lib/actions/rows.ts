@@ -1,4 +1,5 @@
 import 'server-only';
+import { MAX_ROWS } from '@/lib/limits';
 import { ROW_COLUMNS, toRowData, type RowData, type Supabase } from '@/lib/queries';
 import { validation as t } from '@/lib/strings.et';
 import {
@@ -29,6 +30,9 @@ async function nextPosition(supabase: Supabase, projectId: string): Promise<numb
   if (error) throw error;
   return (data?.position ?? 0) + 1;
 }
+
+// 54000 (program_limit_exceeded) = raised by the max-rows trigger (supabase/migrations/*_max_rows.sql).
+const isRowLimit = (error: unknown) => (error as { code?: string } | null)?.code === '54000';
 
 async function orderedRowIds(supabase: Supabase, projectId: string): Promise<string[]> {
   const { data, error } = await supabase.from('rows').select('id').eq('project_id', projectId).order('position').order('created_at');
@@ -63,6 +67,7 @@ export async function addRow(supabase: Supabase, projectId: string, input: { id?
     if (error) throw error;
     return ok(toRowData(data));
   } catch (error) {
+    if (isRowLimit(error)) return fail(t.tooManyRows(MAX_ROWS));
     return saveFailed('addRow', error);
   }
 }
@@ -144,6 +149,7 @@ export async function duplicateRow(supabase: Supabase, rowId: string, input: { i
     }
     return ok({ ...toRowData(copy), position: ids.indexOf(copy.id) + 1 });
   } catch (error) {
+    if (isRowLimit(error)) return fail(t.tooManyRows(MAX_ROWS));
     return saveFailed('duplicateRow', error);
   }
 }
