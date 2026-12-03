@@ -12,6 +12,9 @@ async function openLogin(page: Page) {
   await page.waitForLoadState('networkidle');
 }
 
+// The editor has two status regions (save status and row-move announcements); this is the save status.
+const saveStatus = (page: Page) => page.getByRole('status').filter({ hasText: /Salvest/ });
+
 const total = (page: Page, label: string) =>
   page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd');
 
@@ -43,7 +46,7 @@ test('sign up, build a project and download it as Excel', async ({ page }, testI
   await page.getByLabel('Kirjeldus, rida 1').fill('Seinte krohvimine');
   await page.getByLabel('Arvutus, rida 1').selectOption({ label: 'Kogus × hind' });
   // After the save the number fields stay empty: no 0,00 to delete first (#79).
-  await expect(page.getByRole('status')).toHaveText('Salvestatud');
+  await expect(saveStatus(page)).toHaveText('Salvestatud');
   await expect(page.getByLabel('Ühiku hind, rida 1')).toHaveValue('');
   await expect(page.getByLabel('Kogus, rida 1')).toHaveValue('');
   await page.getByLabel('Kogus, rida 1').fill('10');
@@ -73,7 +76,7 @@ test('sign up, build a project and download it as Excel', async ({ page }, testI
   await expect(total(page, 'Kokku koos käibemaksuga')).toHaveText(formatEur(87.42));
 
   // Autosave: after a reload everything is still there.
-  await expect(page.getByRole('status')).toHaveText('Salvestatud');
+  await expect(saveStatus(page)).toHaveText('Salvestatud');
   await page.reload();
   await expect(page.getByLabel('Kirjeldus, rida 2')).toHaveValue('Allahindlus');
   await expect(total(page, 'Kokku koos käibemaksuga')).toHaveText(formatEur(87.42));
@@ -131,13 +134,13 @@ test('drag and drop reorders rows and the order is saved', async ({ page }, test
     await page.getByRole('button', { name: '+ Lisa rida' }).click();
     await page.getByLabel(`Kirjeldus, rida ${i + 1}`).fill(text);
   }
-  await expect(page.getByRole('status')).toHaveText('Salvestatud');
+  await expect(saveStatus(page)).toHaveText('Salvestatud');
 
   const handle = (n: number) => page.locator('tbody tr').nth(n - 1).locator('[data-drag-handle]');
   const order = () => page.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => tr.querySelector('input')!.value));
   await handle(3).dragTo(page.locator('tbody tr').first());
   await expect.poll(order).toEqual(['Kolmas', 'Esimene', 'Teine']);
-  await expect(page.getByRole('status')).toHaveText('Salvestatud');
+  await expect(saveStatus(page)).toHaveText('Salvestatud');
 
   await page.reload();
   await expect.poll(order).toEqual(['Kolmas', 'Esimene', 'Teine']);
@@ -176,4 +179,38 @@ test('the projects list pages by 10 and searches on the server', async ({ page }
   await expect(page).toHaveURL(/\/projects\?q=oie$/);
   await expect(cards).toHaveCount(1);
   await expect(page.getByRole('navigation', { name: 'Lehed' })).toHaveCount(0);
+});
+
+test('↑/↓ keep keyboard focus and announce the new position', async ({ page }, testInfo) => {
+  await openLogin(page);
+  await page.getByRole('button', { name: 'Loo konto' }).click();
+  await page.getByLabel('E-post').fill(`e2e-move-${Date.now()}-${testInfo.project.name}@example.com`);
+  await page.getByLabel('Parool', { exact: true }).fill('parool123');
+  await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await page.getByRole('button', { name: '+ Uus projekt' }).click();
+  await page.getByLabel('Nimi').fill('Liigutamine');
+  await page.getByRole('button', { name: 'Loo projekt' }).click();
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+
+  for (const [i, text] of ['Esimene', 'Teine', 'Kolmas'].entries()) {
+    await page.getByRole('button', { name: '+ Lisa rida' }).click();
+    await page.getByLabel(`Kirjeldus, rida ${i + 1}`).fill(text);
+  }
+  await expect(saveStatus(page)).toHaveText('Salvestatud');
+  const announcement = page.getByRole('status').filter({ hasText: 'on nüüd' });
+
+  // Up twice: focus follows the row, and at the top it moves to ↓ (↑ is now disabled).
+  await page.getByLabel('Liiguta üles, rida 3').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Liiguta üles, rida 2')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Liiguta alla, rida 1')).toBeFocused();
+  await expect(announcement).toHaveText('Rida „Kolmas“ on nüüd 1. kohal.');
+
+  // Down: the row's DOM node is moved, and focus still stays on the button.
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Liiguta alla, rida 2')).toBeFocused();
+  await expect(announcement).toHaveText('Rida „Kolmas“ on nüüd 2. kohal.');
+  await expect(page.getByLabel('Kirjeldus, rida 1')).toHaveValue('Esimene');
 });

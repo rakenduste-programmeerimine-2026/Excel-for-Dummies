@@ -3,7 +3,8 @@
   --color-surface: #ffffff;
   --color-text: #1c2430;
   --color-muted: #5b6573;
-  --color-border: #d8dde4;
+  --color-border: #d8dde4; /* decorative lines and cards */
+  --color-input-border: #767676; /* inputs and icon buttons: at least 3:1 on white so fields are easy to spot */
   --color-primary: #1f6f4a;
   --color-primary-text: #ffffff;
   --color-danger: #b42318;

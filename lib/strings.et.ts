@@ -191,6 +191,8 @@ export const ui = {
     moveUp: 'Liiguta üles',
     moveDown: 'Liiguta alla',
     dragHandle: 'Lohista rida uude kohta',
+    rowMoved: (name: string, position: number) => `Rida „${name}“ on nüüd ${position}. kohal.`,
+    rowMovedNoName: (from: number, to: number) => `Rida ${from} on nüüd ${to}. kohal.`,
     moreActions: 'Rohkem valikuid',
     duplicate: 'Tee koopia',
     delete: 'Kustuta',

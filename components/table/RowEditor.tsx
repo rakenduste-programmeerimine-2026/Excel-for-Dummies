@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type Dispatch } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type Dispatch } from 'react';
 import { flushSync } from 'react-dom';
 import type { CalcType } from '@/lib/calc';
 import { formatEur, parseDecimal } from '@/lib/format';
@@ -38,6 +38,23 @@ type Props = {
 export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDuplicate, showQuantity, drop }: Props) {
   const label = (field: string) => `${field}, ${t.rowLabel(no)}`;
   const update = (patch: Partial<Omit<EditorRow, 'id'>>) => dispatch({ type: 'update', id: row.id, patch });
+
+  // ↑/↓ keep keyboard focus: moving the row can move its DOM node (which drops focus), and a button
+  // that becomes disabled at the top or bottom hands focus to the other one.
+  const upButton = useRef<HTMLButtonElement>(null);
+  const downButton = useRef<HTMLButtonElement>(null);
+  const refocus = useRef<'up' | 'down' | null>(null);
+  useLayoutEffect(() => {
+    const target = refocus.current;
+    if (!target) return;
+    refocus.current = null;
+    const goUp = target === 'up' ? !isFirst : isLast;
+    (goUp ? upButton : downButton).current?.focus();
+  });
+  const move = (direction: 'up' | 'down') => {
+    refocus.current = direction;
+    dispatch({ type: 'move', id: row.id, to: direction === 'up' ? no - 2 : no });
+  };
 
   const unitPriceField = (
     <>
@@ -137,8 +154,9 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
           <button
             type="button"
             className={styles.iconButton}
+            ref={upButton}
             disabled={isFirst}
-            onClick={() => dispatch({ type: 'move', id: row.id, to: no - 2 })}
+            onClick={() => move('up')}
             aria-label={label(t.moveUp)}
           >
             ↑
@@ -146,8 +164,9 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
           <button
             type="button"
             className={styles.iconButton}
+            ref={downButton}
             disabled={isLast}
-            onClick={() => dispatch({ type: 'move', id: row.id, to: no })}
+            onClick={() => move('down')}
             aria-label={label(t.moveDown)}
           >
             ↓
