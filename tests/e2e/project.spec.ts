@@ -1,0 +1,111 @@
+import { createRequire } from 'node:module';
+import { expect, test, type Page } from '@playwright/test';
+import { formatEur } from '@/lib/format';
+import { xlsx } from '@/lib/strings.et';
+
+// A plain `import` of exceljs breaks in Playwright's module cache ("request for './index.js' is not in cache").
+const ExcelJS = createRequire(import.meta.url)('exceljs') as typeof import('exceljs');
+
+// The login form only works once React has loaded; a click before that does a plain GET.
+async function openLogin(page: Page) {
+  await page.goto('/login');
+  await page.waitForLoadState('networkidle');
+}
+
+const total = (page: Page, label: string) =>
+  page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd');
+
+// Whole English words a stray untranslated string would most likely contain.
+const ENGLISH = /\b(Save|Saved|Saving|Delete|Cancel|Loading|Error|Log ?in|Sign ?up|Password|Email|Total|Subtotal|Tax|Add|Project|Download|Duplicate|Settings|Back)\b/;
+
+test('sign up, build a project and download it as Excel', async ({ page }, testInfo) => {
+  const email = `e2e-${Date.now()}-${testInfo.project.name}@example.com`;
+  const projectName = `Õie tänav 5 ${testInfo.project.name}`;
+
+  // Sign up: local Supabase has email confirmation off, so this signs straight in.
+  await openLogin(page);
+  await page.getByRole('button', { name: 'Loo konto' }).click();
+  await page.getByLabel('E-post').fill(email);
+  await page.getByLabel('Parool', { exact: true }).fill('parool123');
+  await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+
+  // New project: tax rate is pre-filled from the default (24 %).
+  await page.getByRole('button', { name: '+ Uus projekt' }).click();
+  await page.getByLabel('Nimi').fill(projectName);
+  await expect(page.getByLabel('Käibemaksumäär (%)')).toHaveValue('24');
+  await page.getByRole('button', { name: 'Loo projekt' }).click();
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { name: projectName })).toBeVisible();
+
+  // Row 1: quantity × price, with a comma decimal.
+  await page.getByRole('button', { name: '+ Lisa rida' }).click();
+  await page.getByLabel('Kirjeldus, rida 1').fill('Seinte krohvimine');
+  await page.getByLabel('Arvutus, rida 1').selectOption({ label: 'Kogus × hind' });
+  await page.getByLabel('Kogus, rida 1').fill('10');
+  await page.getByLabel('Ühik, rida 1').selectOption('m²');
+  await page.getByLabel('Ühiku hind, rida 1').fill('4,50');
+
+  // Row 2: fixed amount.
+  await page.getByRole('button', { name: '+ Lisa rida' }).click();
+  await page.getByLabel('Kirjeldus, rida 2').fill('Transport');
+  await page.getByLabel('Ühiku hind, rida 2').fill('30');
+
+  // Row 3: −10 % discount of the rows above.
+  await page.getByRole('button', { name: '+ Lisa rida' }).click();
+  await page.getByLabel('Kirjeldus, rida 3').fill('Allahindlus');
+  await page.getByLabel('Arvutus, rida 3').selectOption({ label: '% ülalolevatest ridadest' });
+  await page.getByLabel('Protsent, rida 3').fill('-10');
+
+  // 45 + 30 − 7,50 = 67,50; käibemaks 16,20; kokku 83,70
+  await expect(total(page, 'Vahesumma')).toHaveText(formatEur(67.5));
+  await expect(total(page, 'Kokku koos käibemaksuga')).toHaveText(formatEur(83.7));
+
+  // Discount above Transport: 45 − 4,50 + 30 = 70,50; käibemaks 16,92; kokku 87,42
+  await page.getByRole('button', { name: 'Liiguta üles, rida 3' }).click();
+  await expect(page.getByLabel('Kirjeldus, rida 2')).toHaveValue('Allahindlus');
+  await expect(total(page, 'Vahesumma')).toHaveText(formatEur(70.5));
+  await expect(total(page, 'Käibemaks')).toHaveText(formatEur(16.92));
+  await expect(total(page, 'Kokku koos käibemaksuga')).toHaveText(formatEur(87.42));
+
+  // Autosave: after a reload everything is still there.
+  await expect(page.getByRole('status')).toHaveText('Salvestatud');
+  await page.reload();
+  await expect(page.getByLabel('Kirjeldus, rida 2')).toHaveValue('Allahindlus');
+  await expect(total(page, 'Kokku koos käibemaksuga')).toHaveText(formatEur(87.42));
+
+  // Estonian only.
+  await expect(page.locator('html')).toHaveAttribute('lang', 'et');
+  expect(await page.locator('body').innerText()).not.toMatch(ENGLISH);
+
+  // Export: file name per the contract, cached total matches the app.
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Laadi alla Excel' }).click();
+  const download = await downloadPromise;
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Tallinn' }).format(new Date());
+  expect(download.suggestedFilename()).toBe(`${projectName}-${today}.xlsx`);
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(await download.path());
+  let cachedTotal: unknown;
+  workbook.worksheets[0]!.eachRow((row) => {
+    const values = row.values as unknown[];
+    if (values.includes(xlsx.totals.total)) cachedTotal = (values.at(-1) as { result?: unknown }).result;
+  });
+  expect(cachedTotal).toBe(87.42);
+});
+
+test('another user cannot open the project', async ({ page }) => {
+  // Seed users: demo2 (B) tries user A's "Õie tänav 5" project.
+  const projectOfA = 'aaaaaaaa-0000-0000-0000-000000000001';
+  await openLogin(page);
+  await page.getByLabel('E-post').fill('demo2@example.com');
+  await page.getByLabel('Parool', { exact: true }).fill('parool123');
+  await page.locator('form').getByRole('button', { name: 'Logi sisse' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+
+  await page.goto(`/projects/${projectOfA}`);
+  await expect(page.getByRole('heading', { name: 'Lehte ei leitud' })).toBeVisible();
+  const exported = await page.request.get(`/api/projects/${projectOfA}/export`);
+  expect(exported.status()).toBe(404);
+});
