@@ -214,3 +214,14 @@ test('↑/↓ keep keyboard focus and announce the new position', async ({ page 
   await expect(announcement).toHaveText('Rida „Kolmas“ on nüüd 2. kohal.');
   await expect(page.getByLabel('Kirjeldus, rida 1')).toHaveValue('Esimene');
 });
+
+test.describe('dark mode', () => {
+  test.use({ colorScheme: 'dark' });
+
+  test('follows the system setting', async ({ page }) => {
+    await openLogin(page);
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'light dark');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(17, 20, 24)'); // --color-bg, dark
+    await expect(page.getByLabel('E-post')).toHaveCSS('color', 'rgb(230, 233, 238)'); // --color-text, dark
+  });
+});

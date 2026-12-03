@@ -83,7 +83,7 @@
 }
 
 .danger {
-  color: #fff;
+  color: var(--color-danger-text);
   background: var(--color-danger);
   border: none;
 }
@@ -109,7 +109,7 @@
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 0.4);
+  background: var(--color-backdrop);
   overflow: hidden;
   overscroll-behavior: contain;
 }
