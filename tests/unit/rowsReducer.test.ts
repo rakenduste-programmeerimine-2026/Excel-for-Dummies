@@ -35,15 +35,23 @@ describe('rowsReducer', () => {
   });
 
   it('moves rows up and down, and does nothing at the edges', () => {
-    expect(ids(rowsReducer(rows, { type: 'move', id: 'b', direction: -1 }))).toEqual(['b', 'a', 'c']);
-    expect(ids(rowsReducer(rows, { type: 'move', id: 'b', direction: 1 }))).toEqual(['a', 'c', 'b']);
-    expect(rowsReducer(rows, { type: 'move', id: 'a', direction: -1 })).toBe(rows);
-    expect(rowsReducer(rows, { type: 'move', id: 'c', direction: 1 })).toBe(rows);
+    expect(ids(rowsReducer(rows, { type: 'move', id: 'b', to: 0 }))).toEqual(['b', 'a', 'c']);
+    expect(ids(rowsReducer(rows, { type: 'move', id: 'b', to: 2 }))).toEqual(['a', 'c', 'b']);
+    expect(rowsReducer(rows, { type: 'move', id: 'a', to: -1 })).toBe(rows);
+    expect(rowsReducer(rows, { type: 'move', id: 'c', to: 3 })).toBe(rows);
+    expect(rowsReducer(rows, { type: 'move', id: 'b', to: 1 })).toBe(rows);
+  });
+
+  it('drag and drop moves a row several places, keeping the others in order', () => {
+    const four = [...rows, row('d')];
+    expect(ids(rowsReducer(four, { type: 'move', id: 'a', to: 3 }))).toEqual(['b', 'c', 'd', 'a']);
+    expect(ids(rowsReducer(four, { type: 'move', id: 'd', to: 0 }))).toEqual(['d', 'a', 'b', 'c']);
+    expect(ids(rowsReducer(four, { type: 'move', id: 'b', to: 2 }))).toEqual(['a', 'c', 'b', 'd']);
   });
 
   it('returns the same rows for an unknown id', () => {
     expect(rowsReducer(rows, { type: 'duplicate', id: 'x', newId: 'y' })).toBe(rows);
-    expect(rowsReducer(rows, { type: 'move', id: 'x', direction: 1 })).toBe(rows);
+    expect(rowsReducer(rows, { type: 'move', id: 'x', to: 1 })).toBe(rows);
   });
 });
 
@@ -68,7 +76,7 @@ describe('toRowInput', () => {
     ];
     const totals = (r: EditorRow[]) => calcRows(r.map(toRowInput));
     expect(totals(rows)).toEqual([100, -10, 50]);
-    expect(totals(rowsReducer(rows, { type: 'move', id: 'p', direction: 1 }))).toEqual([100, 50, -15]);
+    expect(totals(rowsReducer(rows, { type: 'move', id: 'p', to: 2 }))).toEqual([100, 50, -15]);
   });
 });
 

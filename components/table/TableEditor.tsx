@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState, type DragEvent } from 'react';
 import * as rowActions from '@/app/projects/[id]/actions';
 import { calcProject } from '@/lib/calc';
 import { MAX_ROWS } from '@/lib/limits';
@@ -54,6 +54,39 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
     };
   }, [saver]);
 
+  // Drag and drop (mouse): the row being dragged and the index it would move to.
+  const [drag, setDrag] = useState<{ id: string; to: number | null } | null>(null);
+  const rowIndex = (e: DragEvent) => rows.findIndex((row) => row.id === (e.target as Element).closest('tr')?.dataset.rowId);
+
+  function onDragStart(e: DragEvent) {
+    const handle = (e.target as Element).closest('[data-drag-handle]');
+    const tr = handle?.closest('tr');
+    if (!tr?.dataset.rowId) return; // e.g. dragging selected text out of an input
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', tr.dataset.rowId); // Firefox only starts a drag with data set
+    e.dataTransfer.setDragImage(tr, 16, 16);
+    setDrag({ id: tr.dataset.rowId, to: null });
+  }
+
+  function onDragOver(e: DragEvent) {
+    const to = rowIndex(e);
+    if (!drag || to === -1) return;
+    e.preventDefault(); // allows the drop
+    e.dataTransfer.dropEffect = 'move';
+    if (to !== drag.to) setDrag({ ...drag, to });
+  }
+
+  function onDrop(e: DragEvent) {
+    if (!drag || drag.to === null) return;
+    e.preventDefault();
+    apply({ type: 'move', id: drag.id, to: drag.to });
+    setDrag(null);
+  }
+
+  const dragFrom = drag ? rows.findIndex((row) => row.id === drag.id) : -1;
+  const dropMarker = (index: number) =>
+    drag?.to === index && index !== dragFrom ? (index > dragFrom ? 'below' : 'above') : undefined;
+
   // Every change shows at once and is saved in the background.
   function apply(action: RowsAction) {
     dispatch(action);
@@ -102,7 +135,7 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody onDragStart={onDragStart} onDragOver={onDragOver} onDrop={onDrop} onDragEnd={() => setDrag(null)}>
               {rows.map((row, index) => (
                 <RowEditor
                   key={row.id}
@@ -114,6 +147,7 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
                   dispatch={apply}
                   onDuplicate={full ? undefined : () => apply({ type: 'duplicate', id: row.id, newId: newId() })}
                   showQuantity={showQuantity}
+                  drop={dropMarker(index)}
                 />
               ))}
             </tbody>

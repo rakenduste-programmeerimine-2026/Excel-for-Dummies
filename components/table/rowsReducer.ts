@@ -9,7 +9,7 @@ export type RowsAction =
   | { type: 'update'; id: string; patch: Partial<Omit<EditorRow, 'id'>> }
   | { type: 'duplicate'; id: string; newId: string }
   | { type: 'delete'; id: string }
-  | { type: 'move'; id: string; direction: -1 | 1 };
+  | { type: 'move'; id: string; to: number }; // to = the row's new index (↑/↓ buttons or drag and drop)
 
 export function emptyRow(id: string): EditorRow {
   return {
@@ -40,10 +40,10 @@ export function rowsReducer(rows: EditorRow[], action: RowsAction): EditorRow[] 
       return rows.filter((row) => row.id !== action.id);
     case 'move': {
       const from = rows.findIndex((row) => row.id === action.id);
-      const to = from + action.direction;
-      if (from === -1 || to < 0 || to >= rows.length) return rows;
+      const { to } = action;
+      if (from === -1 || from === to || !Number.isInteger(to) || to < 0 || to >= rows.length) return rows;
       const next = [...rows];
-      [next[from], next[to]] = [next[to]!, next[from]!];
+      next.splice(to, 0, ...next.splice(from, 1));
       return next;
     }
   }
