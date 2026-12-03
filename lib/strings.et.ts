@@ -186,6 +186,7 @@ export const ui = {
     saved: 'Salvestatud',
     moveUp: 'Liiguta üles',
     moveDown: 'Liiguta alla',
+    dragHandle: 'Lohista rida uude kohta',
     moreActions: 'Rohkem valikuid',
     duplicate: 'Tee koopia',
     delete: 'Kustuta',

@@ -31,9 +31,11 @@ type Props = {
   onDuplicate?: () => void; // missing when the project is full
   /** False when no row is "Kogus × hind": the Kogus and Ühik columns are hidden. */
   showQuantity: boolean;
+  /** Where the dragged row would land, shown as a line on this row. */
+  drop?: 'above' | 'below';
 };
 
-export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDuplicate, showQuantity }: Props) {
+export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDuplicate, showQuantity, drop }: Props) {
   const label = (field: string) => `${field}, ${t.rowLabel(no)}`;
   const update = (patch: Partial<Omit<EditorRow, 'id'>>) => dispatch({ type: 'update', id: row.id, patch });
 
@@ -51,8 +53,17 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
   );
 
   return (
-    <tr className={styles.row}>
-      <td className={styles.no}>{no}</td>
+    <tr
+      className={`${styles.row} ${drop === 'above' ? styles.dropAbove : drop === 'below' ? styles.dropBelow : ''}`}
+      data-row-id={row.id}
+    >
+      <td className={styles.no}>
+        {/* Drag and drop is mouse only; keyboard and touch users have the ↑/↓ buttons. TableEditor handles the events. */}
+        <span className={styles.dragHandle} draggable data-drag-handle title={t.dragHandle} aria-hidden="true">
+          ⠿
+        </span>
+        {no}
+      </td>
       <td className={styles.cellDescription}>
         <input
           className={`${styles.input} ${styles.description}`}
@@ -127,7 +138,7 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
             type="button"
             className={styles.iconButton}
             disabled={isFirst}
-            onClick={() => dispatch({ type: 'move', id: row.id, direction: -1 })}
+            onClick={() => dispatch({ type: 'move', id: row.id, to: no - 2 })}
             aria-label={label(t.moveUp)}
           >
             ↑
@@ -136,7 +147,7 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
             type="button"
             className={styles.iconButton}
             disabled={isLast}
-            onClick={() => dispatch({ type: 'move', id: row.id, direction: 1 })}
+            onClick={() => dispatch({ type: 'move', id: row.id, to: no })}
             aria-label={label(t.moveDown)}
           >
             ↓

@@ -113,3 +113,32 @@ test('another user cannot open the project', async ({ page }) => {
   const exported = await page.request.get(`/api/projects/${projectOfA}/export`);
   expect(exported.status()).toBe(404);
 });
+
+test('drag and drop reorders rows and the order is saved', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'touch screens use the ↑/↓ buttons; the drag handle is hidden');
+  await openLogin(page);
+  await page.getByRole('button', { name: 'Loo konto' }).click();
+  await page.getByLabel('E-post').fill(`e2e-drag-${Date.now()}@example.com`);
+  await page.getByLabel('Parool', { exact: true }).fill('parool123');
+  await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await page.getByRole('button', { name: '+ Uus projekt' }).click();
+  await page.getByLabel('Nimi').fill('Lohistamine');
+  await page.getByRole('button', { name: 'Loo projekt' }).click();
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
+
+  for (const [i, text] of ['Esimene', 'Teine', 'Kolmas'].entries()) {
+    await page.getByRole('button', { name: '+ Lisa rida' }).click();
+    await page.getByLabel(`Kirjeldus, rida ${i + 1}`).fill(text);
+  }
+  await expect(page.getByRole('status')).toHaveText('Salvestatud');
+
+  const handle = (n: number) => page.locator('tbody tr').nth(n - 1).locator('[data-drag-handle]');
+  const order = () => page.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => tr.querySelector('input')!.value));
+  await handle(3).dragTo(page.locator('tbody tr').first());
+  await expect.poll(order).toEqual(['Kolmas', 'Esimene', 'Teine']);
+  await expect(page.getByRole('status')).toHaveText('Salvestatud');
+
+  await page.reload();
+  await expect.poll(order).toEqual(['Kolmas', 'Esimene', 'Teine']);
+});
