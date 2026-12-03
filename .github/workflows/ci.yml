@@ -64,3 +64,25 @@ jobs:
           soffice --version
       - run: npm ci
       - run: npm run test:parity
+
+  database:
+    name: database tests (pgTAP) + generated types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      # A runner once had 54322 taken ("address already in use"), so CI shifts all local ports 543xx -> 553xx.
+      - name: Move local Supabase ports
+        run: |
+          sudo ss -ltnp | grep ':543' || true
+          sed -i -E 's/^(port|shadow_port) = 543([0-9]{2})$/\1 = 553\2/' supabase/config.toml
+          grep -nE '^(port|shadow_port) = ' supabase/config.toml
+      # Only the services the app talks to; the rest just slow the job down.
+      - run: supabase start -x realtime,storage-api,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor
+      - run: supabase test db
+      - name: lib/types.db.ts matches the migrations
+        run: |
+          supabase gen types typescript --local > lib/types.db.ts
+          git diff --exit-code lib/types.db.ts || (echo "::error::Run: npx supabase gen types typescript --local > lib/types.db.ts" && exit 1)
