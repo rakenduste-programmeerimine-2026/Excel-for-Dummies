@@ -226,11 +226,19 @@ In one transaction it:
 - All amounts are `numeric`, **never float**. In TypeScript they arrive as numbers or strings. `lib/calc.ts` converts them to integer cents before doing any math.
 - `tax_rate` and `percent` are stored as percents (`24.00`, `-10.00`), not fractions. The export divides them by 100 for the `%`-formatted Excel cells.
 
-## Proposed additions (not in the contract yet)
+## Other check constraints
 
-Each needs a `contract-change` PR before it's built:
-- `check (tax_rate between 0 and 100)` on `projects`, and the same on `profiles.default_tax_rate`
-- `check (jsonb_typeof(extra) = 'object')` on `rows`
+Added in `20261203000001_check_constraints.sql` (contract change, #70). The zod schemas enforce the same rules, so users only hit these through a direct API call:
+
+| Constraint | Rule |
+|---|---|
+| `profiles_default_tax_rate_range` | `default_tax_rate between 0 and 100` |
+| `projects_tax_rate_range` | `tax_rate between 0 and 100` |
+| `projects_name_not_blank` | `btrim(name) <> ''` |
+| `project_columns_name_not_blank` | `btrim(name) <> ''` |
+| `rows_extra_is_object` | `jsonb_typeof(extra) = 'object'` |
+
+`rows.description` may be empty on purpose: "Lisa rida" saves a new row before the user types anything.
 
 ## Workflow
 
