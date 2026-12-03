@@ -102,6 +102,11 @@ isOneToOne: false
                            },
 "reorder_rows":
 { Args: { "p_project_id": string,"p_row_ids": (string)[] }; Returns: undefined
+                           },
+"search_projects":
+{ Args: { "p_limit": number,"p_offset": number,"p_query": string }; Returns: {
+              "address": string,"client": string,"id": string,"name": string,"total_count": number
+            }[]
                            }
           }
           Enums: {

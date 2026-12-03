@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { getProfile, getProjectForEditor, listProjects } from '@/lib/queries';
+import { describe, expect, it, vi } from 'vitest';
+import { getProfile, getProjectForEditor, listProjects, searchProjects, type Supabase } from '@/lib/queries';
 import { updateProfile } from '@/lib/actions/projects';
 import { C1, C2, fakeSupabase, P1, P2, R, sampleTables } from './fake-supabase';
 
@@ -110,5 +110,42 @@ describe('getProjectForEditor', () => {
     for (const [table, message] of [['projects', 'Loading project failed'], ['project_columns', 'Loading columns failed'], ['rows', 'Loading rows failed']] as const) {
       await expect(getProjectForEditor(fakeSupabase(sampleTables(), { failOn: table }).client, P1)).rejects.toThrow(message);
     }
+  });
+});
+
+describe('searchProjects (projects list page)', () => {
+  // 23 matching projects; the fake RPC returns the requested slice with the total on every row, like the real one.
+  const all = Array.from({ length: 23 }, (_, i) => ({ id: `p${i}`, name: `Projekt ${i}`, client: null, address: null }));
+  function client(error: { message: string } | null = null) {
+    const rpc = vi.fn(async (_name: string, args: { p_query: string; p_limit: number; p_offset: number }) => ({
+      data: error ? null : all.slice(args.p_offset, args.p_offset + args.p_limit).map((p) => ({ ...p, total_count: all.length })),
+      error,
+    }));
+    return { rpc, supabase: { rpc } as unknown as Supabase };
+  }
+
+  it('loads 10 per page and counts the pages', async () => {
+    const { rpc, supabase } = client();
+    const result = await searchProjects(supabase, 'oie', 3);
+    expect(rpc).toHaveBeenCalledWith('search_projects', { p_query: 'oie', p_limit: 10, p_offset: 20 });
+    expect(result).toMatchObject({ page: 3, pageCount: 3, total: 23 });
+    expect(result.projects.map((p) => p.id)).toEqual(['p20', 'p21', 'p22']);
+    expect(result.projects[0]).not.toHaveProperty('total_count');
+  });
+
+  it('falls back to page 1 for a page past the end, zero or garbage', async () => {
+    for (const page of [9, 0, -2, 1.5, Number.NaN]) {
+      expect(await searchProjects(client().supabase, '', page)).toMatchObject({ page: 1, pageCount: 3 });
+    }
+  });
+
+  it('no matches: one empty page', async () => {
+    const { supabase } = client();
+    all.length = 0;
+    expect(await searchProjects(supabase, 'x', 1)).toEqual({ projects: [], page: 1, pageCount: 1, total: 0 });
+  });
+
+  it('throws when the query fails', async () => {
+    await expect(searchProjects(client({ message: 'boom' }).supabase, '', 1)).rejects.toThrow('Loading projects failed: boom');
   });
 });
