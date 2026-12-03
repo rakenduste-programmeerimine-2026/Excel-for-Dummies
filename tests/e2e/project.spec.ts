@@ -191,7 +191,7 @@ test('↑/↓ keep keyboard focus and announce the new position', async ({ page 
   await page.getByRole('button', { name: '+ Uus projekt' }).click();
   await page.getByLabel('Nimi').fill('Liigutamine');
   await page.getByRole('button', { name: 'Loo projekt' }).click();
-  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
 
   for (const [i, text] of ['Esimene', 'Teine', 'Kolmas'].entries()) {
     await page.getByRole('button', { name: '+ Lisa rida' }).click();

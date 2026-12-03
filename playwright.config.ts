@@ -7,6 +7,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  // `npm run dev` renders a new project page in 4–7 s (production: well under 1 s), so local runs wait longer.
+  expect: { timeout: process.env.CI ? 5_000 : 15_000 },
   use: {
     baseURL: 'http://localhost:3000',
     locale: 'et-EE',
