@@ -126,6 +126,8 @@ Index: `project_columns (project_id, position)`.
 
 Index: `rows (project_id, position)`.
 
+A project holds at most **50 rows** (see [`rows_max_per_project`](#rows_max_per_project)).
+
 #### Check constraint: required fields per type
 
 ```sql
@@ -192,6 +194,12 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 ```
+
+### `rows_max_per_project`
+Runs before insert on `rows` (and before a row's `project_id` changes). If the project already has 50 rows it raises
+SQLSTATE `54000` (`program_limit_exceeded`); `addRow` / `duplicateRow` turn that into "Projektis võib olla kuni 50 rida."
+A per-project advisory lock stops two parallel inserts from both slipping past the count.
+The limit lives in two places: this trigger and `MAX_ROWS` in `lib/limits.ts` (the editor disables "Lisa rida" at 50).
 
 ## RPC functions
 

@@ -179,6 +179,12 @@
   background: var(--color-bg);
 }
 
+.menuItem:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+  background: none;
+}
+
 .danger {
   color: var(--color-danger);
 }
@@ -201,6 +207,16 @@
   border: none;
   border-radius: var(--radius);
   cursor: pointer;
+}
+
+.addButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.limitNote {
+  margin-top: var(--space-2);
+  color: var(--color-muted);
 }
 
 .totals {

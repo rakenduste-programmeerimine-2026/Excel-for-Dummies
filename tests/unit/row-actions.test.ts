@@ -8,6 +8,13 @@ afterEach(() => vi.restoreAllMocks());
 const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {});
 const NEW = 'bbbbbbbb-bbbb-4bbb-8bbb-000000000001';
 
+/** Pads P1 with fixed rows up to `count` rows. */
+function fillTo(tables: ReturnType<typeof sampleTables>, count: number) {
+  const have = tables.rows!.filter((r) => r.project_id === P1).length;
+  for (let i = have; i < count; i++) tables.rows!.push({ id: `cccccccc-cccc-4ccc-8ccc-${String(i).padStart(12, '0')}`, project_id: P1, position: 100 + i, description: 'täide', calc_type: 'fixed', quantity: null, unit: null, unit_price: 1, percent: null, date: null, extra: {}, created_at: String(i) });
+  return tables;
+}
+
 const order = (tables: ReturnType<typeof sampleTables>) =>
   tables.rows!.filter((r) => r.project_id === P1).sort((a, b) => (a.position as number) - (b.position as number)).map((r) => r.description);
 
@@ -41,6 +48,13 @@ describe('addRow ("Lisa rida")', () => {
     expect(await addRow(client, P1, { id: R(1) })).toEqual({ ok: false, error: 'Salvestamine ebaõnnestus. Palun proovi uuesti.' }); // duplicate id
     expect(await addRow(fakeSupabase(sampleTables(), { failOn: 'rows' }).client, P1)).toMatchObject({ ok: false });
     expect(await addRow(fakeSupabase(sampleTables(), { failOn: 'projects' }).client, P1)).toMatchObject({ ok: false });
+  });
+
+  it('refuses the 51st row with a clear message', async () => {
+    const { client, tables } = fakeSupabase(fillTo(sampleTables(), 50));
+    expect(await addRow(client, P1)).toEqual({ ok: false, error: 'Projektis võib olla kuni 50 rida.' });
+    expect(tables.rows!.filter((r) => r.project_id === P1)).toHaveLength(50);
+    expect(await addRow(fakeSupabase(fillTo(sampleTables(), 49)).client, P1)).toMatchObject({ ok: true });
   });
 });
 
@@ -154,6 +168,12 @@ describe('duplicateRow ("Tee koopia")', () => {
     expect(await duplicateRow(fakeSupabase(sampleTables(), { user: null }).client, R(1))).toMatchObject({ ok: false });
     quiet();
     expect(await duplicateRow(fakeSupabase(sampleTables(), { failOn: 'rows' }).client, R(1))).toMatchObject({ ok: false });
+  });
+
+  it("can't copy a row into a full project", async () => {
+    const { client, tables } = fakeSupabase(fillTo(sampleTables(), 50));
+    expect(await duplicateRow(client, R(1), { id: NEW })).toEqual({ ok: false, error: 'Projektis võib olla kuni 50 rida.' });
+    expect(tables.rows!.some((r) => r.id === NEW)).toBe(false);
   });
 });
 

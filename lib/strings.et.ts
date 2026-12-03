@@ -51,6 +51,7 @@ export const validation = {
   invalidCalcType: 'Vali arvutuse tüüp.',
   invalidDate: 'Sisesta kuupäev kujul pp.kk.aaaa.',
   invalidOrder: 'Ridade järjekord on vahepeal muutunud. Laadi leht uuesti.',
+  tooManyRows: (max: number) => `Projektis võib olla kuni ${max} rida.`,
 } as const;
 
 /** Sign-up, login and email confirmation messages (Backend area). */

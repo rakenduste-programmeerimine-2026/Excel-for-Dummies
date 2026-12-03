@@ -6,7 +6,7 @@ import styles from './TableEditor.module.css';
 
 type Props = {
   label: string;
-  onDuplicate: () => void;
+  onDuplicate?: () => void; // missing = disabled (the project has the maximum number of rows)
   onDelete: () => void;
 };
 
@@ -24,6 +24,7 @@ export function RowMenu({ label, onDuplicate, onDelete }: Props) {
           className={styles.menuItem}
           popoverTarget={id}
           popoverTargetAction="hide"
+          disabled={!onDuplicate}
           onClick={onDuplicate}
         >
           {ui.table.duplicate}
