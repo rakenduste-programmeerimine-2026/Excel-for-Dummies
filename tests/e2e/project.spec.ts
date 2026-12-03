@@ -166,13 +166,21 @@ test('the projects list pages by 10 and searches on the server', async ({ page }
 
   // Newest first: page 1 has the 10 "Projekt" ones, page 2 the first project.
   await page.goto('/projects');
-  const cards = page.locator('main li');
+  const cards = page.locator('main ul > li'); // project cards (page numbers are an <ol>)
   await expect(cards).toHaveCount(10);
-  await expect(page.getByText('Lk 1/2')).toBeVisible();
+  const pages = page.getByRole('navigation', { name: 'Lehed' });
+  await expect(pages.getByRole('link', { name: 'Lk 1' })).toHaveAttribute('aria-current', 'page');
+  await expect(pages.getByRole('link', { name: 'Lk 2' })).not.toHaveAttribute('aria-current', 'page');
+  await expect(pages.getByText('← Eelmine')).toHaveAttribute('aria-disabled', 'true'); // greyed out on page 1
   await page.getByRole('link', { name: 'Järgmine →' }).click();
   await expect(page).toHaveURL(/\/projects\?page=2$/);
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('Õie tänav 5');
+  await expect(pages.getByRole('link', { name: 'Lk 2' })).toHaveAttribute('aria-current', 'page');
+  await expect(pages.getByText('Järgmine →')).toHaveAttribute('aria-disabled', 'true'); // last page
+  await pages.getByRole('link', { name: 'Lk 1' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(cards).toHaveCount(10);
 
   // Search ignores accents and starts again from page 1.
   await page.getByLabel('Otsi projekte').fill('oie');

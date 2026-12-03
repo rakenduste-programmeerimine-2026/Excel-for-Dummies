@@ -119,7 +119,7 @@ export const ui = {
     pagination: 'Lehed',
     previousPage: '← Eelmine',
     nextPage: 'Järgmine →',
-    pageOf: (page: number, count: number) => `Lk ${page}/${count}`,
+    pageLabel: (page: number) => `Lk ${page}`,
     create: 'Loo projekt',
     cancel: 'Tühista',
     pending: 'Palun oota…',
