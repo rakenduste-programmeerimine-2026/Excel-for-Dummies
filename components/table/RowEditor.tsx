@@ -44,6 +44,7 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
         value={row.unit_price}
         decimals={DECIMALS.unit_price}
         label={label(t.columns.unitPrice)}
+        placeholder="0,00"
         onChange={(unit_price) => update({ unit_price })}
       />
     </>
@@ -86,6 +87,7 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
               value={row.quantity}
               decimals={DECIMALS.quantity}
               label={label(t.columns.quantity)}
+              placeholder="0"
               onChange={(quantity) => update({ quantity })}
             />
           </td>
@@ -110,6 +112,7 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
               value={row.percent}
               decimals={DECIMALS.percent}
               label={label(t.columns.percent)}
+              placeholder="0"
               onChange={(percent) => update({ percent })}
             />
             <span className={styles.percentSuffix}>{t.percentSuffix}</span>
@@ -153,11 +156,12 @@ type NumberFieldProps = {
   value: string;
   decimals: number;
   label: string;
+  placeholder: string;
   onChange: (value: string) => void;
 };
 
 // Text input, not type="number": number inputs reject "12,50" in some browsers and locales.
-function NumberField({ value, decimals, label, onChange }: NumberFieldProps) {
+function NumberField({ value, decimals, label, placeholder, onChange }: NumberFieldProps) {
   const errorId = useId();
   const invalid = parseDecimal(value, decimals) === 'invalid';
   return (
@@ -167,6 +171,7 @@ function NumberField({ value, decimals, label, onChange }: NumberFieldProps) {
         inputMode="decimal"
         className={`${styles.input} ${styles.number}`}
         value={value}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
         aria-invalid={invalid}

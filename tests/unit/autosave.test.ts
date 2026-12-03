@@ -37,24 +37,24 @@ function setup() {
     reorderRows: vi.fn(log('reorder', () => ({ ok: true, data: null }))),
   } satisfies RowActions;
   const statuses: SaveStatus[] = [];
-  const filled: RowData[] = [];
-  const saver = new Autosaver('p', actions, (s) => statuses.push(s), (row) => filled.push(row), 600);
+  const saver = new Autosaver('p', actions, (s) => statuses.push(s), 600);
   const settle = async () => {
     await vi.runAllTimersAsync();
   };
-  return { saver, actions, calls, statuses, filled, settle, last: () => statuses.at(-1) };
+  return { saver, actions, calls, statuses, settle, last: () => statuses.at(-1) };
 }
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('toRowPatch', () => {
-  it('sends text and numbers as typed', () => {
-    expect(toRowPatch({ description: 'Värv', unit: 'm²', quantity: '12,5', unit_price: '' })).toEqual({
+  it('sends text and numbers as typed, an empty number as 0', () => {
+    expect(toRowPatch({ description: 'Värv', unit: 'm²', quantity: '12,5', unit_price: '', percent: ' ' })).toEqual({
       description: 'Värv',
       unit: 'm²',
       quantity: '12,5',
-      unit_price: '',
+      unit_price: 0,
+      percent: 0,
     });
   });
 
@@ -133,18 +133,6 @@ describe('Autosaver', () => {
     saver.delete('a');
     await settle();
     expect(last()).toEqual({ state: 'error', message: validation.saveFailed });
-  });
-
-  it('hands back the saved row after a calc type change, for the server defaults', async () => {
-    const { saver, actions, filled, settle } = setup();
-    actions.updateRow.mockResolvedValueOnce(okRow({ calc_type: 'qty_price', quantity: 1, unit_price: 0 }));
-    saver.update('a', { description: 'Värv' });
-    await settle();
-    expect(filled).toEqual([]);
-
-    saver.update('a', { calc_type: 'qty_price' });
-    await settle();
-    expect(filled).toHaveLength(1);
   });
 
   it('flushAll sends waiting edits without waiting for the pause', async () => {
