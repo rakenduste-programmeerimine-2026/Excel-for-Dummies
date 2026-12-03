@@ -141,6 +141,8 @@ test('drag and drop reorders rows and the order is saved', async ({ page }, test
 
   await page.reload();
   await expect.poll(order).toEqual(['Kolmas', 'Esimene', 'Teine']);
+});
+
 test('the projects list pages by 10 and searches on the server', async ({ page }, testInfo) => {
   test.slow(); // creates 11 projects through the UI
   await openLogin(page);
