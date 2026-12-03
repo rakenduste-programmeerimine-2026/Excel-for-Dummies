@@ -113,3 +113,38 @@ test('another user cannot open the project', async ({ page }) => {
   const exported = await page.request.get(`/api/projects/${projectOfA}/export`);
   expect(exported.status()).toBe(404);
 });
+
+test('the projects list pages by 10 and searches on the server', async ({ page }, testInfo) => {
+  test.slow(); // creates 11 projects through the UI
+  await openLogin(page);
+  await page.getByRole('button', { name: 'Loo konto' }).click();
+  await page.getByLabel('E-post').fill(`e2e-pages-${Date.now()}-${testInfo.project.name}@example.com`);
+  await page.getByLabel('Parool', { exact: true }).fill('parool123');
+  await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+
+  const names = ['Õie tänav 5', ...Array.from({ length: 10 }, (_, i) => `Projekt ${i + 1}`)];
+  for (const name of names) {
+    await page.goto('/projects');
+    await page.getByRole('button', { name: '+ Uus projekt' }).click();
+    await page.getByLabel('Nimi').fill(name);
+    await page.getByRole('button', { name: 'Loo projekt' }).click();
+    await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
+  }
+
+  // Newest first: page 1 has the 10 "Projekt" ones, page 2 the first project.
+  await page.goto('/projects');
+  const cards = page.locator('main li');
+  await expect(cards).toHaveCount(10);
+  await expect(page.getByText('Lk 1/2')).toBeVisible();
+  await page.getByRole('link', { name: 'Järgmine →' }).click();
+  await expect(page).toHaveURL(/\/projects\?page=2$/);
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText('Õie tänav 5');
+
+  // Search ignores accents and starts again from page 1.
+  await page.getByLabel('Otsi projekte').fill('oie');
+  await expect(page).toHaveURL(/\/projects\?q=oie$/);
+  await expect(cards).toHaveCount(1);
+  await expect(page.getByRole('navigation', { name: 'Lehed' })).toHaveCount(0);
+});

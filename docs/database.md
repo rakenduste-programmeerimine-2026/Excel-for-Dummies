@@ -203,7 +203,7 @@ The limit lives in two places: this trigger and `MAX_ROWS` in `lib/limits.ts` (t
 
 ## RPC functions
 
-Both run as `security invoker`, so RLS still applies. A user can't touch another user's project through them.
+All run as `security invoker`, so RLS still applies. A user can't touch another user's project through them.
 
 ### `reorder_rows(p_project_id uuid, p_row_ids uuid[])`
 Rewrites `position` for every row of the project in one transaction. `p_row_ids` is the full new order, and row `p_row_ids[i]` gets `position = i`. It raises an error unless the array contains exactly the project's row ids.
@@ -214,6 +214,11 @@ Also used for **duplicate**: insert the copy at the end, then call `reorder_rows
 In one transaction it:
 1. removes the key from every row of that project: `update rows set extra = extra - p_column_id::text where project_id = …`
 2. deletes the `project_columns` row
+
+### `search_projects(p_query text, p_limit int, p_offset int)`
+One page of the projects list, newest first. Returns `id, name, client, address, total_count`, where `total_count`
+is the number of matches over all pages. `p_query` matches the name, client or address, ignoring case and accents
+(`unaccent` extension, so "oie" finds "Õie"); empty or `null` lists everything. The page asks for 10 at a time (#82).
 
 ## How things are created
 
