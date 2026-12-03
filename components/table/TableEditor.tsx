@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useReducer, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type DragEvent } from 'react';
 import * as rowActions from '@/app/projects/[id]/actions';
 import { calcProject } from '@/lib/calc';
 import { MAX_ROWS } from '@/lib/limits';
@@ -54,6 +54,19 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
     };
   }, [saver]);
 
+  // One polite announcement per move (buttons and drag). Cleared first and set a moment later,
+  // so the screen reader doesn't swallow it behind the focus change.
+  const [announcement, setAnnouncement] = useState('');
+  const announceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(announceTimer.current), []);
+  function announceMove(from: number, to: number) {
+    const name = rows[from]?.description.trim();
+    const message = name ? t.rowMoved(name, to + 1) : t.rowMovedNoName(from + 1, to + 1);
+    setAnnouncement('');
+    clearTimeout(announceTimer.current);
+    announceTimer.current = setTimeout(() => setAnnouncement(message), 500);
+  }
+
   // Drag and drop (mouse): the row being dragged and the index it would move to.
   const [drag, setDrag] = useState<{ id: string; to: number | null } | null>(null);
   const rowIndex = (e: DragEvent) => rows.findIndex((row) => row.id === (e.target as Element).closest('tr')?.dataset.rowId);
@@ -101,7 +114,9 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
         return saver.delete(action.id);
       case 'move': {
         const next = rowsReducer(rows, action);
-        if (next !== rows) saver.reorder(next.map((row) => row.id));
+        if (next === rows) return;
+        saver.reorder(next.map((row) => row.id));
+        announceMove(rows.findIndex((row) => row.id === action.id), action.to);
         return;
       }
     }
@@ -109,8 +124,12 @@ export function TableEditor({ projectId, initialRows, taxRate }: Props) {
 
   return (
     <section className={styles.editor}>
+      {/* "Salvestan…" is only shown: announcing it on every edit is noise. "Salvestatud" and errors are announced. */}
       <p role="status" className={status.state === 'error' ? styles.saveError : styles.saveStatus}>
-        {statusText(status)}
+        {status.state === 'saving' ? <span aria-hidden="true">{statusText(status)}</span> : statusText(status)}
+      </p>
+      <p role="status" className={styles.srOnly}>
+        {announcement}
       </p>
       {rows.length === 0 ? (
         <p className={styles.empty}>{t.empty}</p>

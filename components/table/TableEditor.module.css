@@ -87,7 +87,7 @@
   width: 100%;
   padding: var(--space-2);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius);
 }
 
@@ -154,7 +154,7 @@
 .iconButton {
   min-width: var(--touch-target);
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-input-border);
   border-radius: var(--radius);
   cursor: pointer;
 }
