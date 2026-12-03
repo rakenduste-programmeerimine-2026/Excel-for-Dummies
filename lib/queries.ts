@@ -228,7 +228,7 @@ export async function getProjectForEditor(supabase: Supabase, projectId: string)
   };
 }
 
-export const PROJECTS_PAGE_SIZE = 10;
+export const PROJECTS_PAGE_SIZE = 5;
 
 export type ProjectListItem = { id: string; name: string; client: string | null; address: string | null };
 

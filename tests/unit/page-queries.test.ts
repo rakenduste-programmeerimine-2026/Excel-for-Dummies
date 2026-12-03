@@ -125,11 +125,11 @@ describe('searchProjects (projects list page)', () => {
     return { rpc, supabase: { rpc } as unknown as Supabase };
   }
 
-  it('loads 10 per page and counts the pages', async () => {
+  it('loads 5 per page and counts the pages', async () => {
     const { rpc, supabase } = client();
-    const result = await searchProjects(supabase, { ...DEFAULT_OPTIONS, q: 'oie' }, 3);
-    expect(rpc).toHaveBeenCalledWith('search_projects', { p_query: 'oie', p_limit: 10, p_offset: 20, p_sort: 'newest' });
-    expect(result).toMatchObject({ page: 3, pageCount: 3, total: 23 });
+    const result = await searchProjects(supabase, { ...DEFAULT_OPTIONS, q: 'oie' }, 5);
+    expect(rpc).toHaveBeenCalledWith('search_projects', { p_query: 'oie', p_limit: 5, p_offset: 20, p_sort: 'newest' });
+    expect(result).toMatchObject({ page: 5, pageCount: 5, total: 23 });
     expect(result.projects.map((p) => p.id)).toEqual(['p20', 'p21', 'p22']);
     expect(result.projects[0]).not.toHaveProperty('total_count');
   });
@@ -138,13 +138,13 @@ describe('searchProjects (projects list page)', () => {
     const { rpc, supabase } = client();
     await searchProjects(supabase, { q: '', sort: 'name_asc', client: 'Mari Maasikas', from: '', to: '2026-12-31' }, 1);
     expect(rpc).toHaveBeenCalledWith('search_projects', {
-      p_query: '', p_limit: 10, p_offset: 0, p_sort: 'name_asc', p_client: 'Mari Maasikas', p_to: '2026-12-31',
+      p_query: '', p_limit: 5, p_offset: 0, p_sort: 'name_asc', p_client: 'Mari Maasikas', p_to: '2026-12-31',
     });
   });
 
   it('falls back to page 1 for a page past the end, zero or garbage', async () => {
     for (const page of [9, 0, -2, 1.5, Number.NaN]) {
-      expect(await searchProjects(client().supabase, DEFAULT_OPTIONS, page)).toMatchObject({ page: 1, pageCount: 3 });
+      expect(await searchProjects(client().supabase, DEFAULT_OPTIONS, page)).toMatchObject({ page: 1, pageCount: 5 });
     }
   });
 

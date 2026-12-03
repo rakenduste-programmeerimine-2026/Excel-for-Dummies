@@ -222,7 +222,7 @@ In one transaction it:
 
 ### `search_projects(p_query text, p_limit int, p_offset int, p_sort text default 'newest', p_client text default null, p_from date default null, p_to date default null)`
 One page of the projects list. Returns `id, name, client, address, total_count`, where `total_count` is the number
-of matches over all pages. The page asks for 10 at a time (#82, #98).
+of matches over all pages. The page asks for 5 at a time (#82, #98, #99).
 - `p_query` matches the name, client or address, ignoring case and accents (`unaccent` extension, so "oie" finds
   "Õie"); empty or `null` lists everything.
 - `p_sort`: `newest` (default), `oldest`, `name_asc`, `name_desc` (Estonian alphabet order, `collate "et-x-icu"`)
