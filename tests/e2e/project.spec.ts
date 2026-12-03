@@ -146,8 +146,8 @@ test('drag and drop reorders rows and the order is saved', async ({ page }, test
   await expect.poll(order).toEqual(['Kolmas', 'Esimene', 'Teine']);
 });
 
-test('the projects list pages by 10 and searches on the server', async ({ page }, testInfo) => {
-  test.slow(); // creates 11 projects through the UI
+test('the projects list pages by 5 and searches on the server', async ({ page }, testInfo) => {
+  test.slow(); // creates 6 projects through the UI
   await openLogin(page);
   await page.getByRole('button', { name: 'Loo konto' }).click();
   await page.getByLabel('E-post').fill(`e2e-pages-${Date.now()}-${testInfo.project.name}@example.com`);
@@ -155,7 +155,7 @@ test('the projects list pages by 10 and searches on the server', async ({ page }
   await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
   await expect(page).toHaveURL(/\/projects$/);
 
-  const names = ['Õie tänav 5', ...Array.from({ length: 10 }, (_, i) => `Projekt ${i + 1}`)];
+  const names = ['Õie tänav 5', ...Array.from({ length: 5 }, (_, i) => `Projekt ${i + 1}`)];
   for (const name of names) {
     await page.goto('/projects');
     await page.getByRole('button', { name: '+ Uus projekt' }).click();
@@ -164,10 +164,10 @@ test('the projects list pages by 10 and searches on the server', async ({ page }
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
   }
 
-  // Newest first: page 1 has the 10 "Projekt" ones, page 2 the first project.
+  // Newest first: page 1 has the 5 "Projekt" ones, page 2 the first project.
   await page.goto('/projects');
   const cards = page.locator('main ul > li'); // project cards (page numbers are an <ol>)
-  await expect(cards).toHaveCount(10);
+  await expect(cards).toHaveCount(5);
   const pages = page.getByRole('navigation', { name: 'Lehed' });
   await expect(pages.getByRole('link', { name: 'Lk 1' })).toHaveAttribute('aria-current', 'page');
   await expect(pages.getByRole('link', { name: 'Lk 2' })).not.toHaveAttribute('aria-current', 'page');
@@ -180,7 +180,7 @@ test('the projects list pages by 10 and searches on the server', async ({ page }
   await expect(pages.getByText('Järgmine →')).toHaveAttribute('aria-disabled', 'true'); // last page
   await pages.getByRole('link', { name: 'Lk 1' }).click();
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(cards).toHaveCount(10);
+  await expect(cards).toHaveCount(5);
 
   // Search ignores accents and starts again from page 1.
   await page.getByLabel('Otsi projekte').fill('oie');
