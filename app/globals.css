@@ -1,14 +1,20 @@
 :root {
-  --color-bg: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-text: #1c2430;
-  --color-muted: #5b6573;
-  --color-border: #d8dde4; /* decorative lines and cards */
-  --color-input-border: #767676; /* inputs and icon buttons: at least 3:1 on white so fields are easy to spot */
-  --color-primary: #1f6f4a;
-  --color-primary-text: #ffffff;
-  --color-danger: #b42318;
-  --color-focus: #2563eb;
+  /* Follows the system light/dark setting; native controls and scrollbars follow too.
+     Every pair is checked for contrast: text 4.5:1+, borders and focus 3:1+. */
+  color-scheme: light dark;
+  --color-bg: light-dark(#f6f7f9, #111418);
+  --color-surface: light-dark(#ffffff, #1b1f26);
+  --color-text: light-dark(#1c2430, #e6e9ee);
+  --color-muted: light-dark(#5b6573, #a3acb9);
+  --color-border: light-dark(#d8dde4, #343a46); /* decorative lines and cards */
+  --color-input-border: light-dark(#767676, #8a93a1); /* inputs and icon buttons: at least 3:1 so fields are easy to spot */
+  --color-primary: light-dark(#1f6f4a, #5fd39a);
+  --color-primary-text: light-dark(#ffffff, #0d1f16);
+  --color-danger: light-dark(#b42318, #ff8a7a);
+  --color-danger-text: light-dark(#ffffff, #2a0d09); /* text on a danger background */
+  --color-danger-bg: light-dark(#fef3f2, #3a1d1a); /* warning box behind danger text */
+  --color-focus: light-dark(#2563eb, #7aa7ff);
+  --color-backdrop: light-dark(rgb(0 0 0 / 0.4), rgb(0 0 0 / 0.6));
 
   --space-1: 4px;
   --space-2: 8px;

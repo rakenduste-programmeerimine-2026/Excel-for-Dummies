@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LogoutButton } from '@/components/LogoutButton';
@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: ui.appName,
   description: ui.appDescription,
 };
+
+// <meta name="color-scheme" content="light dark">: the browser paints the right background before the CSS loads.
+export const viewport: Viewport = { colorScheme: 'light dark' };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
