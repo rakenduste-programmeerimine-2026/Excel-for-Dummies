@@ -77,9 +77,9 @@ describe('updateRow (autosave)', () => {
     expect(tables.rows!.find((r) => r.id === R(3))?.percent).toBe(0);
   });
 
-  it('a new qty_price row gets quantity 1', async () => {
+  it('a new qty_price row gets quantity 0, which the editor shows as an empty field', async () => {
     const { client } = fakeSupabase(sampleTables());
-    expect(await updateRow(client, R(3), { calc_type: 'qty_price' })).toMatchObject({ ok: true, data: { quantity: 1, unit_price: 30 } });
+    expect(await updateRow(client, R(3), { calc_type: 'qty_price' })).toMatchObject({ ok: true, data: { quantity: 0, unit_price: 30 } });
   });
 
   it('refuses to clear a field the calc type needs (same rule as the database)', async () => {

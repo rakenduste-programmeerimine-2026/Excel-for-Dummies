@@ -72,14 +72,6 @@ describe('toRowInput', () => {
   });
 });
 
-describe('fillEmpty', () => {
-  it('fills only the fields that are still empty', () => {
-    const rows = [row('a', { calc_type: 'qty_price', unit_price: '5' })];
-    const next = rowsReducer(rows, { type: 'fillEmpty', id: 'a', values: { quantity: '1', unit_price: '0,00', percent: '' } });
-    expect(next[0]).toMatchObject({ quantity: '1', unit_price: '5', percent: '' });
-  });
-});
-
 describe('toEditorRow', () => {
   const base: RowData = {
     id: 'a',
@@ -111,6 +103,12 @@ describe('toEditorRow', () => {
   it('turns nulls into empty fields and keeps negative percents', () => {
     const editor = toEditorRow({ ...base, calc_type: 'percent', quantity: null, unit: null, unit_price: null, percent: -10 });
     expect(editor).toMatchObject({ quantity: '', unit: '', unit_price: '', percent: '-10' });
+  });
+
+  it('shows 0 as an empty field, which still counts as 0', () => {
+    const editor = toEditorRow({ ...base, quantity: 0, unit_price: 0 });
+    expect(editor).toMatchObject({ quantity: '', unit_price: '' });
+    expect(toRowInput(editor)).toEqual({ calc_type: 'qty_price', quantity: null, unit_price: null, percent: null });
   });
 
   it('round-trips through toRowInput', () => {

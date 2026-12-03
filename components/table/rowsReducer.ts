@@ -3,15 +3,13 @@ import type { RowInput } from '@/lib/calc';
 import { parseDecimal } from '@/lib/format';
 import { DECIMALS, type EditorRow } from './types';
 
-// Each action except 'fillEmpty' maps 1:1 to a server action (see autosave.ts).
+// Each action maps 1:1 to a server action (see autosave.ts).
 export type RowsAction =
   | { type: 'add'; id: string }
   | { type: 'update'; id: string; patch: Partial<Omit<EditorRow, 'id'>> }
   | { type: 'duplicate'; id: string; newId: string }
   | { type: 'delete'; id: string }
-  | { type: 'move'; id: string; direction: -1 | 1 }
-  // Values the server filled in (calc-type defaults); only fields that are still empty take them.
-  | { type: 'fillEmpty'; id: string; values: Pick<EditorRow, 'quantity' | 'unit_price' | 'percent'> };
+  | { type: 'move'; id: string; direction: -1 | 1 };
 
 export function emptyRow(id: string): EditorRow {
   return {
@@ -48,15 +46,6 @@ export function rowsReducer(rows: EditorRow[], action: RowsAction): EditorRow[] 
       [next[from], next[to]] = [next[to]!, next[from]!];
       return next;
     }
-    case 'fillEmpty':
-      return rows.map((row) => {
-        if (row.id !== action.id) return row;
-        const filled = { ...row };
-        for (const field of ['quantity', 'unit_price', 'percent'] as const) {
-          if (filled[field] === '') filled[field] = action.values[field];
-        }
-        return filled;
-      });
   }
 }
 
@@ -75,9 +64,12 @@ export function toRowInput(row: EditorRow): RowInput {
   };
 }
 
-/** Number as the user would type it, Estonian style: 4.5 → "4,50" for money, 2.5 → "2,5" otherwise. */
+/**
+ * Number as the user would type it, Estonian style: 4.5 → "4,50" for money, 2.5 → "2,5" otherwise.
+ * 0 shows as an empty field (its placeholder reads 0): an empty field means 0, see toRowPatch.
+ */
 function toText(value: number | null, fixedDecimals?: number): string {
-  if (value === null) return '';
+  if (value === null || value === 0) return '';
   return (fixedDecimals === undefined ? String(value) : value.toFixed(fixedDecimals)).replace('.', ',');
 }
 

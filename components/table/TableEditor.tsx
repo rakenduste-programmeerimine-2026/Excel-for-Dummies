@@ -7,7 +7,7 @@ import { MAX_ROWS } from '@/lib/limits';
 import { ui, validation } from '@/lib/strings.et';
 import { Autosaver, type SaveStatus } from './autosave';
 import { RowEditor } from './RowEditor';
-import { rowsReducer, toEditorRow, toRowInput, type RowsAction } from './rowsReducer';
+import { rowsReducer, toRowInput, type RowsAction } from './rowsReducer';
 import { TotalsBlock } from './TotalsBlock';
 import type { EditorRow } from './types';
 import styles from './TableEditor.module.css';
@@ -35,13 +35,7 @@ type Props = {
 export function TableEditor({ projectId, initialRows, taxRate }: Props) {
   const [rows, dispatch] = useReducer(rowsReducer, initialRows);
   const [status, setStatus] = useState<SaveStatus>({ state: 'idle' });
-  const [saver] = useState(
-    () =>
-      new Autosaver(projectId, rowActions, setStatus, (saved) => {
-        const { quantity, unit_price, percent } = toEditorRow(saved);
-        dispatch({ type: 'fillEmpty', id: saved.id, values: { quantity, unit_price, percent } });
-      }),
-  );
+  const [saver] = useState(() => new Autosaver(projectId, rowActions, setStatus));
   const full = rows.length >= MAX_ROWS;
   const showQuantity = rows.some((row) => row.calc_type === 'qty_price');
   const totals = useMemo(() => calcProject(rows.map(toRowInput), taxRate), [rows, taxRate]);

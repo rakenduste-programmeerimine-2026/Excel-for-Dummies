@@ -42,6 +42,10 @@ test('sign up, build a project and download it as Excel', async ({ page }, testI
   await page.getByRole('button', { name: '+ Lisa rida' }).click();
   await page.getByLabel('Kirjeldus, rida 1').fill('Seinte krohvimine');
   await page.getByLabel('Arvutus, rida 1').selectOption({ label: 'Kogus × hind' });
+  // After the save the number fields stay empty: no 0,00 to delete first (#79).
+  await expect(page.getByRole('status')).toHaveText('Salvestatud');
+  await expect(page.getByLabel('Ühiku hind, rida 1')).toHaveValue('');
+  await expect(page.getByLabel('Kogus, rida 1')).toHaveValue('');
   await page.getByLabel('Kogus, rida 1').fill('10');
   await page.getByLabel('Ühik, rida 1').selectOption('m²');
   await page.getByLabel('Ühiku hind, rida 1').fill('4,50');

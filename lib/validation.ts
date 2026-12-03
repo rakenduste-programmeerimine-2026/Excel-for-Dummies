@@ -146,12 +146,13 @@ export function requiredFieldErrors(row: CalcFields): Record<string, string> {
 }
 
 /**
- * When the user switches a row's calc type, the fields the new type needs get safe defaults
- * (unless they already have a value), so the autosave succeeds and nothing the user typed is lost.
+ * When the user switches a row's calc type, the fields the new type needs get 0 (unless they
+ * already have a value), so the autosave succeeds and nothing the user typed is lost.
+ * Always 0: the editor shows 0 as an empty field and counts it as 0, so app and Excel agree.
  */
 export function calcTypeDefaults(row: CalcFields): Partial<CalcFields> {
   const defaults: Partial<CalcFields> = {};
-  if (row.calc_type === 'qty_price' && row.quantity === null) defaults.quantity = 1;
+  if (row.calc_type === 'qty_price' && row.quantity === null) defaults.quantity = 0;
   if ((row.calc_type === 'fixed' || row.calc_type === 'qty_price') && row.unit_price === null) defaults.unit_price = 0;
   if (row.calc_type === 'percent' && row.percent === null) defaults.percent = 0;
   return defaults;

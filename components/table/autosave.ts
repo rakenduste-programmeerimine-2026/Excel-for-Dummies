@@ -20,7 +20,8 @@ type Patch = Partial<Omit<EditorRow, 'id'>>;
 
 /**
  * What to send for an edit. Numbers go as typed ("12,50"): the server parses them with the same
- * parser. A number the user left invalid isn't sent; its field shows the error until it's fixed.
+ * parser. An empty number field means 0 (the database needs a value). A number the user left
+ * invalid isn't sent; its field shows the error until it's fixed.
  */
 export function toRowPatch(patch: Patch): RowPatchInput {
   const out: RowPatchInput = {};
@@ -29,7 +30,7 @@ export function toRowPatch(patch: Patch): RowPatchInput {
   if (patch.unit !== undefined) out.unit = patch.unit;
   for (const field of ['quantity', 'unit_price', 'percent'] as const) {
     const value = patch[field];
-    if (value !== undefined && parseDecimal(value, DECIMALS[field]) !== 'invalid') out[field] = value;
+    if (value !== undefined && parseDecimal(value, DECIMALS[field]) !== 'invalid') out[field] = value.trim() === '' ? 0 : value;
   }
   return out;
 }
@@ -49,7 +50,6 @@ export class Autosaver {
     private projectId: string,
     private actions: RowActions,
     private onStatus: (status: SaveStatus) => void,
-    private onCalcTypeSaved: (row: RowData) => void,
     private delayMs = 600,
   ) {}
 
@@ -98,9 +98,7 @@ export class Autosaver {
 
     this.run(async () => {
       const result = await this.actions.updateRow(id, body);
-      if (result.ok) {
-        if (body.calc_type) this.onCalcTypeSaved(result.data);
-      } else {
+      if (!result.ok) {
         // Keep it for the next try; newer edits of the same fields win.
         const newer = this.pending.get(id);
         this.pending.set(id, { ...newer, patch: { ...entry.patch, ...newer?.patch } });
