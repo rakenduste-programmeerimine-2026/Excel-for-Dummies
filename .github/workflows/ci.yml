@@ -73,7 +73,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
-      # Something on the runner image already listens on 54322, so CI shifts all local ports 543xx -> 553xx.
+      # A runner once had 54322 taken ("address already in use"), so CI shifts all local ports 543xx -> 553xx.
       - name: Move local Supabase ports
         run: |
           sudo ss -ltnp | grep ':543' || true
