@@ -128,6 +128,7 @@ export const ui = {
     allClients: 'Kõik kliendid',
     createdFrom: 'Loodud alates',
     createdTo: 'Loodud kuni',
+    dateFormat: 'pp.kk.aaaa',
     clearFilters: 'Tühjenda',
     pagination: 'Lehed',
     previousPage: '← Eelmine',

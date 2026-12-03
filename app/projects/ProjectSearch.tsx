@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef } from 'react';
-import { ui } from '@/lib/strings.et';
-import { isDefault, listHref, SORTS, type ListOptions } from './listOptions';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ui, validation } from '@/lib/strings.et';
+import { formatEtDate, isDefault, listHref, parseEtDate, SORTS, type ListOptions } from './listOptions';
 import styles from './page.module.css';
 
 const t = ui.projects;
@@ -24,9 +24,27 @@ export function ProjectSearch({ options, clients }: Props) {
   const apply = (change: Partial<ListOptions>) =>
     router.replace(listHref({ ...options, ...change }), { scroll: false });
 
+  // The fields follow the URL when it changes from outside (Tühjenda, back button), but a search
+  // the user is still typing isn't overwritten by the URL of the text they typed a moment ago.
+  const href = listHref(options);
+  const [q, setQ] = useState(options.q);
+  const [appliedQ, setAppliedQ] = useState(options.q);
+  const [seenHref, setSeenHref] = useState(href);
+  if (href !== seenHref) {
+    setSeenHref(href);
+    if (options.q !== appliedQ) {
+      setQ(options.q);
+      setAppliedQ(options.q);
+    }
+  }
+
   function search(text: string) {
+    setQ(text);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => apply({ q: text.trim() }), 300);
+    timer.current = setTimeout(() => {
+      setAppliedQ(text.trim());
+      apply({ q: text.trim() });
+    }, 300);
   }
 
   // A client saved before the list loaded (or with other spacing) still shows as selected.
@@ -42,7 +60,7 @@ export function ProjectSearch({ options, clients }: Props) {
           id={`${id}-q`}
           type="search"
           className={styles.input}
-          defaultValue={options.q}
+          value={q}
           placeholder={t.searchPlaceholder}
           autoComplete="off"
           autoCorrect="off"
@@ -75,15 +93,8 @@ export function ProjectSearch({ options, clients }: Props) {
         </select>
       </div>
 
-      <div className={styles.filter}>
-        <label htmlFor={`${id}-from`}>{t.createdFrom}</label>
-        <input id={`${id}-from`} type="date" className={styles.input} value={options.from} max={options.to || undefined} onChange={(e) => apply({ from: e.target.value })} />
-      </div>
-
-      <div className={styles.filter}>
-        <label htmlFor={`${id}-to`}>{t.createdTo}</label>
-        <input id={`${id}-to`} type="date" className={styles.input} value={options.to} min={options.from || undefined} onChange={(e) => apply({ to: e.target.value })} />
-      </div>
+      <DateFilter label={t.createdFrom} value={options.from} resetKey={href} onApply={(from) => apply({ from })} />
+      <DateFilter label={t.createdTo} value={options.to} resetKey={href} onApply={(to) => apply({ to })} />
 
       {!isDefault(options) && (
         <Link href="/projects" className={styles.clearFilters}>
@@ -91,5 +102,60 @@ export function ProjectSearch({ options, clients }: Props) {
         </Link>
       )}
     </search>
+  );
+}
+
+type DateFilterProps = { label: string; value: string; resetKey: string; onApply: (iso: string) => void };
+
+/**
+ * A pp.kk.aaaa text field (not type="date", whose format follows the browser's language and can
+ * show mm/dd/yyyy). `value` is yyyy-mm-dd from the URL. A complete, valid date applies at once and
+ * an emptied field removes the filter; anything else shows an error once the user leaves the field.
+ */
+function DateFilter({ label, value, resetKey, onApply }: DateFilterProps) {
+  const id = useId();
+  const [text, setText] = useState(formatEtDate(value));
+  const [invalid, setInvalid] = useState(false);
+  // Whenever the URL changes (Tühjenda, another filter, or this field's own date) the field shows
+  // the URL's value: a normalised date ("5.3.2026" → "05.03.2026"), or empty, dropping invalid text.
+  const [seenKey, setSeenKey] = useState(resetKey);
+  if (resetKey !== seenKey) {
+    setSeenKey(resetKey);
+    setText(formatEtDate(value));
+    setInvalid(false);
+  }
+
+  function change(next: string) {
+    setText(next);
+    const iso = parseEtDate(next);
+    if (next.trim() === '' || iso) {
+      setInvalid(false);
+      if (iso !== value) onApply(iso);
+    }
+  }
+
+  return (
+    <div className={styles.filter}>
+      <label htmlFor={id}>
+        {label} <span className={styles.hint}>{t.dateFormat}</span>
+      </label>
+      <input
+        id={id}
+        type="text"
+        inputMode="decimal"
+        className={styles.input}
+        value={text}
+        autoComplete="off"
+        aria-invalid={invalid}
+        aria-describedby={invalid ? `${id}-error` : undefined}
+        onChange={(e) => change(e.target.value)}
+        onBlur={() => setInvalid(text.trim() !== '' && !parseEtDate(text))}
+      />
+      {invalid && (
+        <p id={`${id}-error`} className={styles.error}>
+          {validation.invalidDate}
+        </p>
+      )}
+    </div>
   );
 }

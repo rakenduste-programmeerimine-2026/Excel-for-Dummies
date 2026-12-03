@@ -292,8 +292,37 @@ test('sort and filter the projects list', async ({ page }, testInfo) => {
   await expect.poll(order).toEqual(['Zoo tee 1', 'Õie tänav 5']);
   await expect(page).toHaveURL(/sort=name_asc/); // the sort is kept
 
-  // "Tühjenda" resets everything.
+  // Dates are typed as pp.kk.aaaa. Every project here was created today (Tallinn time).
+  const today = new Intl.DateTimeFormat('et-EE', { timeZone: 'Europe/Tallinn', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
+  const [d, m, y] = today.split('.').map(Number);
+  const yesterday = new Date(Date.UTC(y!, m! - 1, d! - 1));
+  const yesterdayText = `${yesterday.getUTCDate()}.${yesterday.getUTCMonth() + 1}.${yesterday.getUTCFullYear()}`; // no leading zeros: also accepted
+  const until = page.getByLabel('Loodud kuni');
+  await until.fill(yesterdayText);
+  await expect(page).toHaveURL(/to=\d{4}-\d{2}-\d{2}/);
+  await expect(page.getByText('Ühtegi projekti ei leitud.')).toBeVisible();
+  await until.fill(today);
+  await expect.poll(order).toEqual(['Zoo tee 1', 'Õie tänav 5']);
+
+  // An invalid date shows an error when leaving the field and doesn't change the list.
+  const from = page.getByLabel('Loodud alates');
+  await from.fill('31.02.2026');
+  await from.blur();
+  await expect(page.getByText('Sisesta kuupäev kujul pp.kk.aaaa.')).toBeVisible();
+  await expect(page).not.toHaveURL(/from=/);
+
+  // "Tühjenda" resets everything, including what's typed in the date fields.
   await page.getByRole('link', { name: 'Tühjenda' }).click();
   await expect(page).toHaveURL(/\/projects$/);
+  await expect.poll(order).toEqual(['Zoo tee 1', 'Šaht 3', 'Õie tänav 5']);
+  await expect(until).toHaveValue('');
+  await expect(from).toHaveValue(''); // the invalid text is gone too
+  await expect(page.getByText('Sisesta kuupäev kujul pp.kk.aaaa.')).toHaveCount(0);
+
+  // The search box follows Tühjenda as well.
+  await page.getByLabel('Otsi projekte').fill('zoo');
+  await expect.poll(order).toEqual(['Zoo tee 1']);
+  await page.getByRole('link', { name: 'Tühjenda' }).click();
+  await expect(page.getByLabel('Otsi projekte')).toHaveValue('');
   await expect.poll(order).toEqual(['Zoo tee 1', 'Šaht 3', 'Õie tänav 5']);
 });

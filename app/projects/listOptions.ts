@@ -28,6 +28,21 @@ function validDate(text: string): string {
   return date.toISOString().slice(0, 10) === text ? text : '';
 }
 
+const ET_DATE = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
+
+/** "5.3.2026" or "05.03.2026" → "2026-03-05"; '' for anything else, including 31.02.2026. */
+export function parseEtDate(text: string): string {
+  const m = ET_DATE.exec(text.trim());
+  if (!m) return '';
+  return validDate(`${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`);
+}
+
+/** "2026-03-05" → "05.03.2026" (how dates are shown in the app); '' stays ''. */
+export function formatEtDate(iso: string): string {
+  const m = ISO_DATE.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : '';
+}
+
 /** Reads the options from the URL. Anything invalid falls back to the default, so a hand-edited URL can't break the page. */
 export function readListOptions(params: Params): ListOptions {
   const sort = first(params.sort);
