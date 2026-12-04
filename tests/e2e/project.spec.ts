@@ -316,3 +316,26 @@ test('sort and filter the projects list', async ({ page }, testInfo) => {
   await expect(search).toHaveValue('');
   await expect.poll(order).toEqual(['Zoo tee 1', 'Šaht 3', 'Õie tänav 5']);
 });
+
+test('edit project details from the ⋯ menu', async ({ page }, testInfo) => {
+  await openLogin(page);
+  await page.getByRole('button', { name: 'Loo konto' }).click();
+  await page.getByLabel('E-post').fill(`e2e-edit-${Date.now()}-${testInfo.project.name}@example.com`);
+  await page.getByLabel('Parool', { exact: true }).fill('parool123');
+  await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await page.getByRole('button', { name: '+ Uus projekt' }).click();
+  await page.getByLabel('Nimi').fill('Vana nimi');
+  await page.getByRole('button', { name: 'Loo projekt' }).click();
+  await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
+
+  await page.getByRole('button', { name: 'Toimingud: Vana nimi' }).click();
+  await page.getByRole('button', { name: 'Muuda projekti andmeid' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Muuda projekti andmeid' });
+  await dialog.getByLabel('Nimi').fill('Uus nimi');
+  await dialog.getByLabel('Klient').fill('Mari Maasikas');
+  await dialog.getByRole('button', { name: 'Salvesta' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1, name: 'Uus nimi' })).toBeVisible();
+  await expect(page.getByText('Mari Maasikas')).toBeVisible();
+});

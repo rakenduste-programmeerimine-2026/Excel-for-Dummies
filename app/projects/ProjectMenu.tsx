@@ -1,23 +1,28 @@
 'use client';
 
-import { Copy, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { ActionMenu } from '@/components/ActionMenu';
 import { ui, validation } from '@/lib/strings.et';
 import { deleteProject, duplicateProject } from './actions';
+import { ProjectDialog, type EditableProject } from './ProjectDialog';
 import styles from './page.module.css';
 
 const t = ui.projects;
 
+type Props = { id: string; name: string } & ({ project?: never } | { project: EditableProject });
+
 /**
  * The ⋯ menu of a project: "Tee koopia" and "Kustuta" (with a confirmation dialog).
- * On the projects list both refresh the list in place; on the project's own page (`onProjectPage`)
- * a copy opens the new project and a delete goes back to the list.
+ * On the projects list both refresh the list in place. On the project's own page (with `project`)
+ * it also has "Muuda projekti andmeid", a copy opens the new project and a delete goes back to the list.
  */
-export function ProjectMenu({ id, name, onProjectPage = false }: { id: string; name: string; onProjectPage?: boolean }) {
+export function ProjectMenu({ id, name, project }: Props) {
+  const onProjectPage = project !== undefined;
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const editDialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [pending, setPending] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -65,10 +70,12 @@ export function ProjectMenu({ id, name, onProjectPage = false }: { id: string; n
       <ActionMenu
         label={t.moreActions(name)}
         items={[
+          ...(project ? [{ label: t.editDetails, icon: Pencil, onSelect: () => editDialog.current?.showModal() }] : []),
           { label: copying ? t.pending : t.copy, icon: Copy, onSelect: copying ? undefined : handleCopy },
           { label: t.delete, icon: Trash2, danger: true, onSelect: () => dialog.current?.showModal() },
         ]}
       />
+      {project && <ProjectDialog project={project} dialogRef={editDialog} />}
 
       <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onClose={() => setError('')}>
         <h1 id={titleId} className={styles.dialogTitle}>

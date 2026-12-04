@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { ui, validation } from '@/lib/strings.et';
 import { createProject, updateProject } from './actions';
 import { readNewProjectForm, taxRateText } from './newProject';
@@ -9,14 +9,20 @@ import styles from './page.module.css';
 
 const t = ui.projects;
 
-type EditableProject = { id: string; name: string; client: string | null; address: string | null; tax_rate: number };
+export type EditableProject = { id: string; name: string; client: string | null; address: string | null; tax_rate: number };
 
-/** Without `project`: the "Uus projekt" dialog (tax rate from the default). With it: "Muuda projekti". */
-type Props = { defaultTaxRate: number; project?: never } | { project: EditableProject; defaultTaxRate?: never };
+/**
+ * Without `project`: the "Uus projekt" button and dialog (tax rate from the default).
+ * With it: only the "Muuda projekti andmeid" dialog; the project's ⋯ menu opens it through `dialogRef`.
+ */
+type Props =
+  | { defaultTaxRate: number; project?: never; dialogRef?: never }
+  | { project: EditableProject; dialogRef: RefObject<HTMLDialogElement | null>; defaultTaxRate?: never };
 
-export function ProjectDialog({ defaultTaxRate, project }: Props) {
+export function ProjectDialog({ defaultTaxRate, project, dialogRef }: Props) {
   const router = useRouter();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const ownDialog = useRef<HTMLDialogElement>(null);
+  const dialog = dialogRef ?? ownDialog;
   const form = useRef<HTMLFormElement>(null);
   const id = useId();
   const [pending, setPending] = useState(false);
@@ -58,9 +64,11 @@ export function ProjectDialog({ defaultTaxRate, project }: Props) {
 
   return (
     <>
-      <button type="button" className={project ? styles.secondary : styles.primary} onClick={() => dialog.current?.showModal()}>
-        {project ? t.edit : `+ ${t.newProject}`}
-      </button>
+      {!project && (
+        <button type="button" className={styles.primary} onClick={() => dialog.current?.showModal()}>
+          + {t.newProject}
+        </button>
+      )}
 
       <dialog
         ref={dialog}
@@ -72,7 +80,7 @@ export function ProjectDialog({ defaultTaxRate, project }: Props) {
         }}
       >
         <h1 id={`${id}-title`} className={styles.dialogTitle}>
-          {project ? t.editTitle : t.newProject}
+          {project ? t.editDetails : t.newProject}
         </h1>
         <form ref={form} className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.field}>
