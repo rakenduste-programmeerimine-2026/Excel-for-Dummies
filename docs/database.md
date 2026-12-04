@@ -221,8 +221,9 @@ In one transaction it:
 2. deletes the `project_columns` row
 
 ### `search_projects(p_query text, p_limit int, p_offset int, p_sort text default 'newest', p_client text default null, p_from date default null, p_to date default null)`
-One page of the projects list. Returns `id, name, client, address, total_count`, where `total_count` is the number
-of matches over all pages. The page asks for 5 at a time (#82, #98, #99).
+One page of the projects list. Returns `id, name, client, address, tax_rate, total_count`, where `total_count` is the
+number of matches over all pages. The page asks for 5 at a time (#82, #98, #99). `tax_rate` lets the list's ⋯ menu
+open "Muuda projekti andmeid" (#105).
 - `p_query` matches the name, client or address, ignoring case and accents (`unaccent` extension, so "oie" finds
   "Õie"); empty or `null` lists everything.
 - `p_sort`: `newest` (default), `oldest`, `name_asc`, `name_desc` (Estonian alphabet order, `collate "et-x-icu"`)

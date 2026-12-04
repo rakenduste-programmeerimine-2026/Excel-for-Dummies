@@ -113,7 +113,7 @@ isOneToOne: false
                            },
 "search_projects":
 { Args: { "p_client"?: string,"p_from"?: string,"p_limit": number,"p_offset": number,"p_query": string,"p_sort"?: string,"p_to"?: string }; Returns: {
-              "address": string,"client": string,"id": string,"name": string,"total_count": number
+              "address": string,"client": string,"id": string,"name": string,"tax_rate": number,"total_count": number
             }[]
                            }
           }
