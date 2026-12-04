@@ -113,7 +113,6 @@ export const ui = {
     editTitle: 'Muuda projekti',
     save: 'Salvesta',
     taxRateProjectHint: 'Muudab ainult selle projekti käibemaksu.',
-    deleteProject: 'Kustuta projekt',
     search: 'Otsi projekte',
     searchPlaceholder: 'Otsi nime, kliendi või aadressi järgi…',
     noResults: 'Ühtegi projekti ei leitud.',
@@ -148,9 +147,7 @@ export const ui = {
     delete: 'Kustuta',
     copy: 'Tee koopia',
     copySuffix: ' (koopia)', // appended to the copied project's name (duplicate_project RPC)
-    moreActions: (name: string) => `Toimingud: ${name}`,
-    deleteLabel: (name: string) => `Kustuta projekt ${name}`,
-    deleteTitle: 'Kustuta projekt?',
+    moreActions: (name: string) => `Toimingud: ${name}`,    deleteTitle: 'Kustuta projekt?',
     deleteText: (name: string) => `Projekt „${name}“ ja kõik selle read kustutatakse. Seda ei saa tagasi võtta.`,
   },
   status: {

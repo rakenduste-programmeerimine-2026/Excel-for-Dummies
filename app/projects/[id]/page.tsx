@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
-import { DeleteProjectButton } from '@/app/projects/DeleteProjectButton';
 import { ProjectDialog } from '@/app/projects/ProjectDialog';
+import { ProjectMenu } from '@/app/projects/ProjectMenu';
 import { TableEditor } from '@/components/table/TableEditor';
 import { toEditorRow } from '@/components/table/rowsReducer';
 import { currentUserId } from '@/lib/actions/projects';
@@ -69,13 +69,10 @@ export default async function ProjectPage({ params }: Params) {
           <a href={`/api/projects/${encodeURIComponent(id)}/export`} className={styles.download} download>
             {ui.project.downloadExcel}
           </a>
+          <ProjectMenu id={id} name={project.name} onProjectPage />
         </div>
       </div>
       <TableEditor projectId={id} initialRows={project.rows} taxRate={project.taxRate} />
-      {/* Kept away from the everyday buttons at the top. */}
-      <div className={styles.dangerZone}>
-        <DeleteProjectButton id={id} name={project.name} redirectTo="/projects" />
-      </div>
     </>
   );
 }

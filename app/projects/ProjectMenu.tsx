@@ -1,21 +1,42 @@
 'use client';
 
-import { Trash2 } from 'lucide-react';
+import { Copy, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
+import { ActionMenu } from '@/components/ActionMenu';
 import { ui, validation } from '@/lib/strings.et';
-import { deleteProject } from './actions';
+import { deleteProject, duplicateProject } from './actions';
 import styles from './page.module.css';
 
 const t = ui.projects;
 
-/** On the projects list it refreshes in place; with `redirectTo` (the project's own page) it leaves the deleted page. */
-export function DeleteProjectButton({ id, name, redirectTo }: { id: string; name: string; redirectTo?: string }) {
+/**
+ * The ⋯ menu of a project: "Tee koopia" and "Kustuta" (with a confirmation dialog).
+ * On the projects list both refresh the list in place; on the project's own page (`onProjectPage`)
+ * a copy opens the new project and a delete goes back to the list.
+ */
+export function ProjectMenu({ id, name, onProjectPage = false }: { id: string; name: string; onProjectPage?: boolean }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [pending, setPending] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [copyError, setCopyError] = useState('');
   const [error, setError] = useState('');
+
+  async function handleCopy() {
+    setCopying(true);
+    setCopyError('');
+    try {
+      const result = await duplicateProject(id);
+      if (!result.ok) setCopyError(result.error);
+      else if (onProjectPage) router.push(`/projects/${result.data.id}`);
+      else router.refresh(); // the action revalidates /projects; refresh shows the copy without a reload
+    } catch {
+      setCopyError(validation.saveFailed);
+    }
+    setCopying(false);
+  }
 
   async function handleDelete() {
     setPending(true);
@@ -28,8 +49,8 @@ export function DeleteProjectButton({ id, name, redirectTo }: { id: string; name
         return;
       }
       dialog.current?.close();
-      if (redirectTo) router.push(redirectTo);
-      else router.refresh(); // the action revalidates /projects; refresh shows it without a reload
+      if (onProjectPage) router.push('/projects');
+      else router.refresh();
     } catch {
       setError(validation.saveFailed);
       setPending(false);
@@ -38,10 +59,16 @@ export function DeleteProjectButton({ id, name, redirectTo }: { id: string; name
 
   return (
     <>
-      <button type="button" className={styles.deleteButton} aria-label={t.deleteLabel(name)} onClick={() => dialog.current?.showModal()}>
-        <Trash2 size={18} aria-hidden />
-        {redirectTo ? t.deleteProject : t.delete}
-      </button>
+      <p role="alert" className={styles.error}>
+        {copyError}
+      </p>
+      <ActionMenu
+        label={t.moreActions(name)}
+        items={[
+          { label: copying ? t.pending : t.copy, icon: Copy, onSelect: copying ? undefined : handleCopy },
+          { label: t.delete, icon: Trash2, danger: true, onSelect: () => dialog.current?.showModal() },
+        ]}
+      />
 
       <dialog ref={dialog} className={styles.dialog} aria-labelledby={titleId} onClose={() => setError('')}>
         <h1 id={titleId} className={styles.dialogTitle}>
