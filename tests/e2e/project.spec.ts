@@ -171,13 +171,13 @@ test('the projects list pages by 5 and searches on the server', async ({ page },
   const pages = page.getByRole('navigation', { name: 'Lehed' });
   await expect(pages.getByRole('link', { name: 'Lk 1' })).toHaveAttribute('aria-current', 'page');
   await expect(pages.getByRole('link', { name: 'Lk 2' })).not.toHaveAttribute('aria-current', 'page');
-  await expect(pages.getByText('← Eelmine')).toHaveAttribute('aria-disabled', 'true'); // greyed out on page 1
-  await page.getByRole('link', { name: 'Järgmine →' }).click();
+  await expect(pages.getByText('Eelmine')).toHaveAttribute('aria-disabled', 'true'); // greyed out on page 1
+  await page.getByRole('link', { name: 'Järgmine' }).click();
   await expect(page).toHaveURL(/\/projects\?page=2$/);
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('Õie tänav 5');
   await expect(pages.getByRole('link', { name: 'Lk 2' })).toHaveAttribute('aria-current', 'page');
-  await expect(pages.getByText('Järgmine →')).toHaveAttribute('aria-disabled', 'true'); // last page
+  await expect(pages.getByText('Järgmine')).toHaveAttribute('aria-disabled', 'true'); // last page
   await pages.getByRole('link', { name: 'Lk 1' }).click();
   await expect(page).toHaveURL(/\/projects$/);
   await expect(cards).toHaveCount(5);
@@ -280,52 +280,39 @@ test('sort and filter the projects list', async ({ page }, testInfo) => {
   await expect(page.locator('main ul > li')).toHaveCount(3);
   expect(await order()).toEqual(['Zoo tee 1', 'Šaht 3', 'Õie tänav 5']);
 
-  // Name A–Ü in Estonian order (Š after S, Õ after Z); applies straight away.
+  // Sort and client live in the "Filtreeri" dropdown. Name A–Ü in Estonian order (Š after S, Õ after Z); applies straight away.
+  const filterButton = page.getByRole('button', { name: /^Filtreeri/ });
+  await filterButton.click();
   await page.getByLabel('Sorteeri').selectOption({ label: 'Nimi A–Ü' });
   await expect(page).toHaveURL(/\/projects\?sort=name_asc$/);
   await expect.poll(order).toEqual(['Šaht 3', 'Zoo tee 1', 'Õie tänav 5']);
 
-  // Client filter: case variants are one entry and both projects match.
+  // Client filter: case variants are one entry and both projects match. The dropdown stays open.
   const clientFilter = page.getByRole('combobox', { name: 'Klient' });
   await expect(clientFilter.locator('option')).toHaveText(['Kõik kliendid', 'Jüri Kask', 'mari maasikas']);
   await clientFilter.selectOption({ label: 'mari maasikas' });
   await expect.poll(order).toEqual(['Zoo tee 1', 'Õie tänav 5']);
   await expect(page).toHaveURL(/sort=name_asc/); // the sort is kept
+  await expect(filterButton).toHaveAccessibleName(/2 filtrit valitud/);
+  await page.keyboard.press('Escape'); // Esc closes the dropdown
+  await expect(clientFilter).toBeHidden();
 
-  // Dates are typed as pp.kk.aaaa. Every project here was created today (Tallinn time).
-  const today = new Intl.DateTimeFormat('et-EE', { timeZone: 'Europe/Tallinn', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date());
-  const [d, m, y] = today.split('.').map(Number);
-  const yesterday = new Date(Date.UTC(y!, m! - 1, d! - 1));
-  const yesterdayText = `${yesterday.getUTCDate()}.${yesterday.getUTCMonth() + 1}.${yesterday.getUTCFullYear()}`; // no leading zeros: also accepted
-  const until = page.getByLabel('Loodud kuni');
-  await until.fill(yesterdayText);
-  await expect(page).toHaveURL(/to=\d{4}-\d{2}-\d{2}/);
-  await expect(page.getByText('Ühtegi projekti ei leitud.')).toBeVisible();
-  await until.fill(today);
-  await expect.poll(order).toEqual(['Zoo tee 1', 'Õie tänav 5']);
-
-  // An invalid date shows an error when leaving the field and doesn't change the list.
-  const from = page.getByLabel('Loodud alates');
-  await from.fill('31.02.2026');
-  await from.blur();
-  await expect(page.getByText('Sellist kuupäeva pole.')).toBeVisible();
-  await from.fill('5.3.26');
-  await from.blur();
-  await expect(page.getByText('Sisesta kuupäev kujul pp.kk.aaaa.')).toBeVisible();
-  await expect(page).not.toHaveURL(/from=/);
-
-  // "Tühjenda" resets everything, including what's typed in the date fields.
-  await page.getByRole('link', { name: 'Tühjenda' }).click();
-  await expect(page).toHaveURL(/\/projects$/);
-  await expect.poll(order).toEqual(['Zoo tee 1', 'Šaht 3', 'Õie tänav 5']);
-  await expect(until).toHaveValue('');
-  await expect(from).toHaveValue(''); // the invalid text is gone too
-  await expect(from).not.toHaveAttribute('aria-invalid', 'true');
-
-  // The search box follows Tühjenda as well.
-  await page.getByLabel('Otsi projekte').fill('zoo');
+  // "Tühjenda filtrid" resets sort and client but keeps the search text, and closes the dropdown.
+  const search = page.getByLabel('Otsi projekte');
+  await search.fill('zoo');
   await expect.poll(order).toEqual(['Zoo tee 1']);
-  await page.getByRole('link', { name: 'Tühjenda' }).click();
-  await expect(page.getByLabel('Otsi projekte')).toHaveValue('');
+  await filterButton.click();
+  await page.getByRole('button', { name: 'Tühjenda filtrid' }).click();
+  await expect(page).toHaveURL(/\/projects\?q=zoo$/);
+  await expect(search).toHaveValue('zoo');
+  await expect(page.getByLabel('Sorteeri')).toBeHidden();
+  await expect(filterButton).toHaveAccessibleName('Filtreeri');
+
+  // With no results, the "Tühjenda filtrid" link resets everything, the search too.
+  await search.fill('xyz');
+  await expect(page.getByText('Ühtegi projekti ei leitud.')).toBeVisible();
+  await page.getByRole('link', { name: 'Tühjenda filtrid' }).click();
+  await expect(page).toHaveURL(/\/projects$/);
+  await expect(search).toHaveValue('');
   await expect.poll(order).toEqual(['Zoo tee 1', 'Šaht 3', 'Õie tänav 5']);
 });
