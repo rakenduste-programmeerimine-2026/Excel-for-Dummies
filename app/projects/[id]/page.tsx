@@ -68,9 +68,8 @@ export default async function ProjectPage({ params }: Params) {
             {ui.project.downloadExcel}
           </a>
           <ProjectMenu
-            id={id}
-            name={project.name}
             project={{ id, name: project.name, client: project.client, address: project.address, tax_rate: project.taxRate }}
+            onProjectPage
           />
         </div>
       </div>

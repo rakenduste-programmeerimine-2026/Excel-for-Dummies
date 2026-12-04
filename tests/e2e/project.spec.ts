@@ -35,8 +35,8 @@ test('sign up, build a project and download it as Excel', async ({ page }, testI
 
   // New project: tax rate is pre-filled from the default (24 %).
   await page.getByRole('button', { name: '+ Uus projekt' }).click();
-  await page.getByLabel('Nimi').fill(projectName);
-  await expect(page.getByLabel('Käibemaksumäär (%)')).toHaveValue('24');
+  await page.getByRole('dialog').getByLabel('Nimi').fill(projectName);
+  await expect(page.getByRole('dialog').getByLabel('Käibemaksumäär (%)')).toHaveValue('24');
   await page.getByRole('button', { name: 'Loo projekt' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
   await expect(page.getByRole('heading', { name: projectName })).toBeVisible();
@@ -126,7 +126,7 @@ test('drag and drop reorders rows and the order is saved', async ({ page }, test
   await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
   await expect(page).toHaveURL(/\/projects$/);
   await page.getByRole('button', { name: '+ Uus projekt' }).click();
-  await page.getByLabel('Nimi').fill('Lohistamine');
+  await page.getByRole('dialog').getByLabel('Nimi').fill('Lohistamine');
   await page.getByRole('button', { name: 'Loo projekt' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
 
@@ -159,7 +159,7 @@ test('the projects list pages by 5 and searches on the server', async ({ page },
   for (const name of names) {
     await page.goto('/projects');
     await page.getByRole('button', { name: '+ Uus projekt' }).click();
-    await page.getByLabel('Nimi').fill(name);
+    await page.getByRole('dialog').getByLabel('Nimi').fill(name);
     await page.getByRole('button', { name: 'Loo projekt' }).click();
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
   }
@@ -197,7 +197,7 @@ test('↑/↓ keep keyboard focus and announce the new position', async ({ page 
   await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
   await expect(page).toHaveURL(/\/projects$/);
   await page.getByRole('button', { name: '+ Uus projekt' }).click();
-  await page.getByLabel('Nimi').fill('Liigutamine');
+  await page.getByRole('dialog').getByLabel('Nimi').fill('Liigutamine');
   await page.getByRole('button', { name: 'Loo projekt' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
 
@@ -270,7 +270,7 @@ test('sort and filter the projects list', async ({ page }, testInfo) => {
   for (const [name, client] of [['Õie tänav 5', 'Mari Maasikas'], ['Šaht 3', 'Jüri Kask'], ['Zoo tee 1', 'mari maasikas']] as const) {
     await page.goto('/projects');
     await page.getByRole('button', { name: '+ Uus projekt' }).click();
-    await page.getByLabel('Nimi').fill(name);
+    await page.getByRole('dialog').getByLabel('Nimi').fill(name);
     await page.getByRole('dialog').getByLabel('Klient').fill(client);
     await page.getByRole('button', { name: 'Loo projekt' }).click();
     await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
@@ -325,7 +325,7 @@ test('edit project details from the ⋯ menu', async ({ page }, testInfo) => {
   await page.locator('form').getByRole('button', { name: 'Loo konto' }).click();
   await expect(page).toHaveURL(/\/projects$/);
   await page.getByRole('button', { name: '+ Uus projekt' }).click();
-  await page.getByLabel('Nimi').fill('Vana nimi');
+  await page.getByRole('dialog').getByLabel('Nimi').fill('Vana nimi');
   await page.getByRole('button', { name: 'Loo projekt' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}$/);
 
@@ -338,4 +338,14 @@ test('edit project details from the ⋯ menu', async ({ page }, testInfo) => {
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('heading', { level: 1, name: 'Uus nimi' })).toBeVisible();
   await expect(page.getByText('Mari Maasikas')).toBeVisible();
+
+  // The same from the projects list; the dialog has the project's own tax rate.
+  await page.goto('/projects');
+  await page.getByRole('button', { name: 'Toimingud: Uus nimi' }).click();
+  await page.getByRole('button', { name: 'Muuda projekti andmeid' }).click();
+  await expect(dialog.getByLabel('Käibemaksumäär (%)')).toHaveValue('24');
+  await dialog.getByLabel('Nimi').fill('Kolmas nimi');
+  await dialog.getByRole('button', { name: 'Salvesta' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('main ul > li')).toContainText('Kolmas nimi');
 });

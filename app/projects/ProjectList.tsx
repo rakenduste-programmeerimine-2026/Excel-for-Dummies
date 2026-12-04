@@ -42,7 +42,7 @@ export function ProjectList({ projects, options, page, pageCount, total }: Props
                   <span className={styles.cardName}>{project.name}</span>
                   {details && <span className={styles.cardDetails}>{details}</span>}
                 </Link>
-                <ProjectMenu id={project.id} name={project.name} />
+                <ProjectMenu project={project} />
               </li>
             );
           })}
