@@ -1,5 +1,6 @@
 'use client';
 
+import { LogOut } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useFormStatus } from 'react-dom';
@@ -10,7 +11,8 @@ import styles from '@/app/layout.module.css';
 function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className={styles.logout} disabled={pending}>
+    <button type="submit" className={styles.menuItem} disabled={pending}>
+      <LogOut size={18} aria-hidden />
       {pending ? ui.auth.pending : ui.auth.logout}
     </button>
   );
@@ -36,11 +38,11 @@ export function LogoutButton() {
   }
 
   return (
-    <form action={logout} className={styles.logoutForm}>
+    <form action={logout}>
+      <SubmitButton />
       <p role="alert" className={styles.logoutError}>
         {error}
       </p>
-      <SubmitButton />
     </form>
   );
 }

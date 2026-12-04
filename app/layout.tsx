@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { LogoutButton } from '@/components/LogoutButton';
+import { UserMenu } from '@/components/UserMenu';
 import { ui } from '@/lib/strings.et';
 import { createClient } from '@/lib/supabase/server';
 import './globals.css';
@@ -29,14 +29,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Link href="/projects" className={styles.logo}>
               {ui.appName}
             </Link>
-            {user && (
-              <nav className={styles.nav}>
-                <Link href="/settings" className={styles.navLink}>
-                  {ui.settings.title}
-                </Link>
-                <LogoutButton />
-              </nav>
-            )}
+            {user && <UserMenu email={user.email} />}
           </div>
         </header>
         <main className={styles.main}>{children}</main>

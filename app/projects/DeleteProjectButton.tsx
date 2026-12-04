@@ -1,5 +1,6 @@
 'use client';
 
+import { Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { ui, validation } from '@/lib/strings.et';
@@ -38,6 +39,7 @@ export function DeleteProjectButton({ id, name, redirectTo }: { id: string; name
   return (
     <>
       <button type="button" className={styles.deleteButton} aria-label={t.deleteLabel(name)} onClick={() => dialog.current?.showModal()}>
+        <Trash2 size={18} aria-hidden />
         {redirectTo ? t.deleteProject : t.delete}
       </button>
 

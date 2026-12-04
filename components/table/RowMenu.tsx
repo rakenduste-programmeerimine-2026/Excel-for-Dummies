@@ -1,5 +1,6 @@
 'use client';
 
+import { Copy, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import { ui } from '@/lib/strings.et';
 import styles from './TableEditor.module.css';
@@ -27,6 +28,7 @@ export function RowMenu({ label, onDuplicate, onDelete }: Props) {
           disabled={!onDuplicate}
           onClick={onDuplicate}
         >
+          <Copy size={18} aria-hidden />
           {ui.table.duplicate}
         </button>
         <button
@@ -36,6 +38,7 @@ export function RowMenu({ label, onDuplicate, onDelete }: Props) {
           popoverTargetAction="hide"
           onClick={onDelete}
         >
+          <Trash2 size={18} aria-hidden />
           {ui.table.delete}
         </button>
       </div>
