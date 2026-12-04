@@ -170,9 +170,11 @@
   border-radius: var(--radius);
 }
 
-/* Search field and the "Filtreeri" button on one row, on phones too. */
+/* Search field, "Filtreeri" and "Uus projekt" on one row; on a phone the search gets its own row
+   and the two buttons go below it. */
 .filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   gap: var(--space-2);
   margin-bottom: var(--space-4);
@@ -180,8 +182,13 @@
 
 .searchField {
   position: relative;
-  flex: 1;
+  flex: 1 1 16rem;
   min-width: 0;
+}
+
+.filters > :not(.searchField) {
+  flex-shrink: 0;
+  min-height: var(--touch-target);
 }
 
 .searchIcon {

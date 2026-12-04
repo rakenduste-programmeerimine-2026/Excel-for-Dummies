@@ -2,21 +2,21 @@
 
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ui } from '@/lib/strings.et';
 import { DEFAULT_OPTIONS, listHref, SORTS, type ListOptions } from './listOptions';
 import styles from './page.module.css';
 
 const t = ui.projects;
 
-type Props = { options: ListOptions; clients: string[] };
+type Props = { options: ListOptions; clients: string[]; children?: ReactNode }; // children: buttons after "Filtreeri" ("Uus projekt")
 
 /**
  * Search box, plus a "Filtreeri" dropdown with sort and client. Every change goes into the URL
  * straight away (typing after a short pause) and the server searches, sorts, filters and
  * paginates. Any change starts again from page 1.
  */
-export function ProjectSearch({ options, clients }: Props) {
+export function ProjectSearch({ options, clients, children }: Props) {
   const router = useRouter();
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -125,6 +125,8 @@ export function ProjectSearch({ options, clients }: Props) {
           </button>
         )}
       </div>
+
+      {children}
     </search>
   );
 }
