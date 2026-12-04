@@ -1,11 +1,12 @@
 'use client';
 
+import { Copy, Trash2 } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type Dispatch } from 'react';
 import { flushSync } from 'react-dom';
+import { ActionMenu } from '@/components/ActionMenu';
 import type { CalcType } from '@/lib/calc';
 import { formatEur, parseDecimal } from '@/lib/format';
 import { ui } from '@/lib/strings.et';
-import { RowMenu } from './RowMenu';
 import type { RowsAction } from './rowsReducer';
 import { DECIMALS, type EditorRow } from './types';
 import styles from './TableEditor.module.css';
@@ -171,10 +172,12 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
           >
             ↓
           </button>
-          <RowMenu
+          <ActionMenu
             label={label(t.moreActions)}
-            onDuplicate={onDuplicate}
-            onDelete={() => dispatch({ type: 'delete', id: row.id })}
+            items={[
+              { label: t.duplicate, icon: Copy, onSelect: onDuplicate },
+              { label: t.delete, icon: Trash2, danger: true, onSelect: () => dispatch({ type: 'delete', id: row.id }) },
+            ]}
           />
         </div>
       </td>

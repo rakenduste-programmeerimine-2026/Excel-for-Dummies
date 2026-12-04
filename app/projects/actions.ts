@@ -30,6 +30,12 @@ export async function deleteProject(projectId: string): Promise<ActionResult> {
   return result;
 }
 
+export async function duplicateProject(projectId: string): Promise<ActionResult<{ id: string }>> {
+  const result = await projects.duplicateProject(await createClient(), projectId);
+  if (result.ok) revalidatePath('/projects');
+  return result;
+}
+
 export async function updateProfile(input: UpdateProfileInput): Promise<ActionResult> {
   return projects.updateProfile(await createClient(), input);
 }

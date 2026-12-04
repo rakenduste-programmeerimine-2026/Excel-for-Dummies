@@ -1,9 +1,10 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ProjectListItem } from '@/lib/queries';
 import { ui } from '@/lib/strings.et';
-import { DeleteProjectButton } from './DeleteProjectButton';
 import { isDefault, listHref, type ListOptions } from './listOptions';
 import { pageItems } from './pageItems';
+import { ProjectMenu } from './ProjectMenu';
 import styles from './page.module.css';
 
 const t = ui.projects;
@@ -41,7 +42,7 @@ export function ProjectList({ projects, options, page, pageCount, total }: Props
                   <span className={styles.cardName}>{project.name}</span>
                   {details && <span className={styles.cardDetails}>{details}</span>}
                 </Link>
-                <DeleteProjectButton id={project.id} name={project.name} />
+                <ProjectMenu project={project} />
               </li>
             );
           })}
@@ -53,10 +54,12 @@ export function ProjectList({ projects, options, page, pageCount, total }: Props
           {/* At the first / last page the button stays in place, greyed out, so the layout doesn't jump. */}
           {page > 1 ? (
             <Link href={listHref(options, page - 1)} className={`${styles.pageButton} ${styles.previous}`}>
+              <ChevronLeft size={18} aria-hidden />
               {t.previousPage}
             </Link>
           ) : (
             <span className={`${styles.pageButton} ${styles.previous}`} aria-disabled="true">
+              <ChevronLeft size={18} aria-hidden />
               {t.previousPage}
             </span>
           )}
@@ -83,10 +86,12 @@ export function ProjectList({ projects, options, page, pageCount, total }: Props
           {page < pageCount ? (
             <Link href={listHref(options, page + 1)} className={`${styles.pageButton} ${styles.next}`}>
               {t.nextPage}
+              <ChevronRight size={18} aria-hidden />
             </Link>
           ) : (
             <span className={`${styles.pageButton} ${styles.next}`} aria-disabled="true">
               {t.nextPage}
+              <ChevronRight size={18} aria-hidden />
             </span>
           )}
         </nav>

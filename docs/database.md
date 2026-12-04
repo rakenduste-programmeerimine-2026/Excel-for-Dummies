@@ -221,14 +221,26 @@ In one transaction it:
 2. deletes the `project_columns` row
 
 ### `search_projects(p_query text, p_limit int, p_offset int, p_sort text default 'newest', p_client text default null, p_from date default null, p_to date default null)`
-One page of the projects list. Returns `id, name, client, address, total_count`, where `total_count` is the number
-of matches over all pages. The page asks for 5 at a time (#82, #98, #99).
+One page of the projects list. Returns `id, name, client, address, tax_rate, total_count`, where `total_count` is the
+number of matches over all pages. The page asks for 5 at a time (#82, #98, #99). `tax_rate` lets the list's ⋯ menu
+open "Muuda projekti andmeid" (#105).
 - `p_query` matches the name, client or address, ignoring case and accents (`unaccent` extension, so "oie" finds
   "Õie"); empty or `null` lists everything.
 - `p_sort`: `newest` (default), `oldest`, `name_asc`, `name_desc` (Estonian alphabet order, `collate "et-x-icu"`)
   or `edited` (`updated_at`, newest first). Anything else raises `22023`.
 - `p_client` matches the client ignoring case and surrounding spaces.
 - `p_from` / `p_to` filter by the creation date in Europe/Tallinn, both ends included; `null` means no limit.
+  The app no longer passes them (#105 removed the date filters); they stay so no migration is needed.
+
+### `duplicate_project(p_project_id uuid, p_suffix text) returns uuid`
+"Tee koopia" for a whole project (#105), in one transaction. Returns the new project's id.
+1. inserts a copy of the project with the same `client`, `address` and **the original's `tax_rate`** (not the
+   current default). The name gets `p_suffix` (`" (koopia)"`, from `lib/strings.et.ts`), with the original cut so the
+   result stays within 200 characters
+2. copies the `project_columns` with new ids
+3. copies the rows with the same `position`, remapping `extra` keys to the new column ids (keys of no column are dropped)
+
+Raises `P0002` when the project doesn't exist or belongs to someone else (RLS hides it).
 
 ### `project_clients()`
 The user's distinct clients for the "Klient" filter. Names that differ only in case or surrounding spaces are one
@@ -246,6 +258,7 @@ entry, spelled as in the most recent project. Estonian alphabet order.
 | Add column | Insert into `project_columns` with `position = max + 1`. Rows get the key only when the user types a value |
 | Rename column | Update `project_columns.name`. `rows.extra` is keyed by id, so nothing else changes |
 | Delete column | `delete_column` RPC |
+| Copy project | `duplicate_project` RPC |
 | Delete project | Cascades to its rows and columns |
 
 ## Money and numbers

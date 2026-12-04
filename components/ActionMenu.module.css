@@ -1,0 +1,65 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* Shared dropdown surface: the ⋯ menus and the projects list's filter panel (composes: menu). */
+.menu {
+  min-width: 10rem;
+  padding: var(--space-1);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+}
+
+/* Below the button, right edges aligned, flipping at the screen edges. Gated so browsers
+   without anchor positioning keep the default centred popover instead of a stray one at 0,0. */
+@supports (position-area: block-end) {
+  .menu {
+    inset: auto;
+    margin: var(--space-1) 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.item:hover {
+  background: var(--color-bg);
+}
+
+.item:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+  background: none;
+}
+
+.danger {
+  color: var(--color-danger);
+}

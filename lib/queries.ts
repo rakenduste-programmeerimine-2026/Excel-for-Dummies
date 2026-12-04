@@ -230,7 +230,7 @@ export async function getProjectForEditor(supabase: Supabase, projectId: string)
 
 export const PROJECTS_PAGE_SIZE = 5;
 
-export type ProjectListItem = { id: string; name: string; client: string | null; address: string | null };
+export type ProjectListItem = { id: string; name: string; client: string | null; address: string | null; tax_rate: number };
 
 /**
  * One page of the user's projects for the projects list: searched by `options.q` (name, client or
@@ -250,8 +250,6 @@ export async function searchProjects(
       p_sort: options.sort,
       // Filters that aren't set are left out, so the function's defaults (no filter) apply.
       ...(options.client && { p_client: options.client }),
-      ...(options.from && { p_from: options.from }),
-      ...(options.to && { p_to: options.to }),
     });
     if (error) throw new Error(`Loading projects failed: ${error.message}`);
     return data ?? [];
@@ -261,7 +259,7 @@ export async function searchProjects(
   if (rows.length === 0 && current > 1) rows = await load((current = 1));
   const total = Number(rows[0]?.total_count ?? 0);
   return {
-    projects: rows.map(({ id, name, client, address }) => ({ id, name, client, address })),
+    projects: rows.map(({ id, name, client, address, tax_rate }) => ({ id, name, client, address, tax_rate: toNumber(tax_rate) ?? 0 })),
     page: current,
     pageCount: Math.max(1, Math.ceil(total / PROJECTS_PAGE_SIZE)),
     total,

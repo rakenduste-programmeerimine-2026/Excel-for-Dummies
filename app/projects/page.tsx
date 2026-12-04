@@ -39,7 +39,8 @@ export default async function ProjectsPage({ searchParams }: Props) {
     <>
       <div className={styles.header}>
         <h1 className={styles.title}>{t.title}</h1>
-        <ProjectDialog defaultTaxRate={defaultTaxRate} />
+        {/* With projects, "Uus projekt" sits in the search row instead. */}
+        {list.total === 0 && isDefault(options) && <ProjectDialog defaultTaxRate={defaultTaxRate} />}
       </div>
 
       {!profile.data?.business_name?.trim() && (
@@ -55,7 +56,9 @@ export default async function ProjectsPage({ searchParams }: Props) {
         </div>
       ) : (
         <>
-          <ProjectSearch options={options} clients={clients} />
+          <ProjectSearch options={options} clients={clients}>
+            <ProjectDialog defaultTaxRate={defaultTaxRate} />
+          </ProjectSearch>
           <ProjectList options={options} {...list} />
         </>
       )}

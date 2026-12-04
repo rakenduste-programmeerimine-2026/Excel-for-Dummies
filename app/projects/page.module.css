@@ -57,8 +57,7 @@
 
 .primary,
 .secondary,
-.danger,
-.deleteButton {
+.danger {
   padding: 0 var(--space-4);
   font-weight: 600;
   border-radius: var(--radius);
@@ -71,18 +70,9 @@
   border: none;
 }
 
-.secondary,
-.deleteButton {
+.secondary {
   background: var(--color-surface);
   border: 1px solid var(--color-input-border);
-}
-
-.deleteButton {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-danger);
 }
 
 .danger {
@@ -180,17 +170,84 @@
   border-radius: var(--radius);
 }
 
-/* Search on its own row, then sort and filters side by side; they wrap on a narrow screen. */
+/* Search field, "Filtreeri" and "Uus projekt" on one row; on a phone the search gets its own row
+   and the two buttons go below it. */
 .filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  align-items: start; /* an error under one field extends downwards instead of shifting the row */
-  gap: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-2);
   margin-bottom: var(--space-4);
 }
 
 .searchField {
-  grid-column: 1 / -1;
+  position: relative;
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.filters > :not(.searchField) {
+  flex-shrink: 0;
+  min-height: var(--touch-target);
+}
+
+.searchIcon {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  height: 100%;
+  min-height: var(--touch-target);
+  padding-inline-start: calc(var(--space-3) + 20px + var(--space-2));
+}
+
+.filterButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  font-weight: 600;
+  background: var(--color-surface);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4em;
+  height: 1.4em;
+  padding: 0 0.3em;
+  font-size: 0.8rem;
+  color: var(--color-primary-text);
+  background: var(--color-primary);
+  border-radius: 999px;
+}
+
+.filterPanel {
+  composes: menu from '../../components/ActionMenu.module.css';
+  display: none;
+  width: 18rem;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-3);
+}
+
+.filterPanel:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.filterPanel .primary {
+  min-height: var(--touch-target);
 }
 
 .filter {
@@ -202,25 +259,6 @@
 
 .filter .input {
   font-weight: 400;
-}
-
-.filter .input[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
-.hint {
-  font-weight: 400;
-  color: var(--color-muted);
-}
-
-.clearFilters {
-  display: inline-flex;
-  align-items: center;
-  align-self: end;
-  justify-self: start;
-  min-height: var(--touch-target);
-  font-weight: 600;
-  color: var(--color-primary);
 }
 
 .pagination {
@@ -236,6 +274,7 @@
 .pageButton {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   min-height: var(--touch-target);
   padding: 0 var(--space-4);
   font-weight: 600;

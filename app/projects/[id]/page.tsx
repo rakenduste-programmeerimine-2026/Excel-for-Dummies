@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
-import { DeleteProjectButton } from '@/app/projects/DeleteProjectButton';
-import { ProjectDialog } from '@/app/projects/ProjectDialog';
+import { ProjectMenu } from '@/app/projects/ProjectMenu';
 import { TableEditor } from '@/components/table/TableEditor';
 import { toEditorRow } from '@/components/table/rowsReducer';
 import { currentUserId } from '@/lib/actions/projects';
@@ -64,18 +63,17 @@ export default async function ProjectPage({ params }: Params) {
           {details && <p className={styles.details}>{details}</p>}
         </div>
         <div className={styles.buttons}>
-          <ProjectDialog project={{ id, name: project.name, client: project.client, address: project.address, tax_rate: project.taxRate }} />
           {/* Plain <a>, not <Link>: it's a file download, not a page. Endpoint is the export contract (#7). */}
           <a href={`/api/projects/${encodeURIComponent(id)}/export`} className={styles.download} download>
             {ui.project.downloadExcel}
           </a>
+          <ProjectMenu
+            project={{ id, name: project.name, client: project.client, address: project.address, tax_rate: project.taxRate }}
+            onProjectPage
+          />
         </div>
       </div>
       <TableEditor projectId={id} initialRows={project.rows} taxRate={project.taxRate} />
-      {/* Kept away from the everyday buttons at the top. */}
-      <div className={styles.dangerZone}>
-        <DeleteProjectButton id={id} name={project.name} redirectTo="/projects" />
-      </div>
     </>
   );
 }

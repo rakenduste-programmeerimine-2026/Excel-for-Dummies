@@ -116,7 +116,7 @@ describe('getProjectForEditor', () => {
 
 describe('searchProjects (projects list page)', () => {
   // 23 matching projects; the fake RPC returns the requested slice with the total on every row, like the real one.
-  const all = Array.from({ length: 23 }, (_, i) => ({ id: `p${i}`, name: `Projekt ${i}`, client: null, address: null }));
+  const all = Array.from({ length: 23 }, (_, i) => ({ id: `p${i}`, name: `Projekt ${i}`, client: null, address: null, tax_rate: '24.00' }));
   function client(error: { message: string } | null = null) {
     const rpc = vi.fn(async (_name: string, args: { p_limit: number; p_offset: number }) => ({
       data: error ? null : all.slice(args.p_offset, args.p_offset + args.p_limit).map((p) => ({ ...p, total_count: all.length })),
@@ -132,13 +132,14 @@ describe('searchProjects (projects list page)', () => {
     expect(result).toMatchObject({ page: 5, pageCount: 5, total: 23 });
     expect(result.projects.map((p) => p.id)).toEqual(['p20', 'p21', 'p22']);
     expect(result.projects[0]).not.toHaveProperty('total_count');
+    expect(result.projects[0]!.tax_rate).toBe(24); // numeric arrives as text; the edit dialog needs a number
   });
 
   it('passes the sort and only the filters that are set', async () => {
     const { rpc, supabase } = client();
-    await searchProjects(supabase, { q: '', sort: 'name_asc', client: 'Mari Maasikas', from: '', to: '2026-12-31' }, 1);
+    await searchProjects(supabase, { q: '', sort: 'name_asc', client: 'Mari Maasikas' }, 1);
     expect(rpc).toHaveBeenCalledWith('search_projects', {
-      p_query: '', p_limit: 5, p_offset: 0, p_sort: 'name_asc', p_client: 'Mari Maasikas', p_to: '2026-12-31',
+      p_query: '', p_limit: 5, p_offset: 0, p_sort: 'name_asc', p_client: 'Mari Maasikas',
     });
   });
 
