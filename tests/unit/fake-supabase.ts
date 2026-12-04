@@ -165,6 +165,28 @@ export function fakeSupabase(tables: Tables, options: FakeOptions = {}) {
       }
       return Promise.resolve({ data: null, error: null });
     }
+    if (name === 'duplicate_project') {
+      // Same behaviour and errcode as the real function (supabase/migrations/*_duplicate_project.sql).
+      const project = (tables.projects ?? []).find((p) => p.id === args.p_project_id && visible('projects', p));
+      if (!project) return Promise.resolve({ data: null, error: { message: 'duplicate_project: project not found', code: 'P0002' } });
+      const newId = randomUUID();
+      const suffix = String(args.p_suffix ?? '');
+      tables.projects!.push({ ...project, id: newId, name: String(project.name).slice(0, Math.max(200 - suffix.length, 1)) + suffix });
+      const map = new Map<unknown, string>();
+      for (const c of (tables.project_columns ?? []).filter((c) => c.project_id === project.id)) {
+        map.set(c.id, randomUUID());
+        tables.project_columns!.push({ ...c, id: map.get(c.id), project_id: newId });
+      }
+      for (const r of (tables.rows ?? []).filter((r) => r.project_id === project.id)) {
+        const extra = Object.fromEntries(
+          Object.entries(r.extra && typeof r.extra === 'object' ? (r.extra as Row) : {})
+            .filter(([key]) => map.has(key))
+            .map(([key, value]) => [map.get(key), value]),
+        );
+        tables.rows!.push({ ...r, id: randomUUID(), project_id: newId, extra });
+      }
+      return Promise.resolve({ data: newId, error: null });
+    }
     throw new Error(`unknown rpc ${name}`);
   }
 

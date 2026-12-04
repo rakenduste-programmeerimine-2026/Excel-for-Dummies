@@ -146,6 +146,9 @@ export const ui = {
     taxRate: 'Käibemaksumäär (%)',
     nameRequired: 'Sisesta projekti nimi.',
     delete: 'Kustuta',
+    copy: 'Tee koopia',
+    copySuffix: ' (koopia)', // appended to the copied project's name (duplicate_project RPC)
+    moreActions: (name: string) => `Toimingud: ${name}`,
     deleteLabel: (name: string) => `Kustuta projekt ${name}`,
     deleteTitle: 'Kustuta projekt?',
     deleteText: (name: string) => `Projekt „${name}“ ja kõik selle read kustutatakse. Seda ei saa tagasi võtta.`,

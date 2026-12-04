@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createProject, deleteProject, updateProfile, updateProject } from '@/lib/actions/projects';
-import { fakeSupabase, P1, P2, sampleTables } from './fake-supabase';
+import { createProject, deleteProject, duplicateProject, updateProfile, updateProject } from '@/lib/actions/projects';
+import { C1, fakeSupabase, P1, P2, sampleTables } from './fake-supabase';
 
 afterEach(() => vi.restoreAllMocks());
 const quiet = () => vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -104,6 +104,35 @@ describe('deleteProject', () => {
   it('hides database errors', async () => {
     quiet();
     expect(await deleteProject(fakeSupabase(sampleTables(), { failOn: 'projects' }).client, P1)).toMatchObject({ ok: false });
+  });
+});
+
+describe('duplicateProject', () => {
+  it('calls the RPC with the Estonian suffix and returns the new id', async () => {
+    const { client, log, tables } = fakeSupabase(sampleTables());
+    const result = await duplicateProject(client, P1);
+    expect(log.find((q) => q.op === 'rpc')).toMatchObject({ table: 'duplicate_project', payload: { p_project_id: P1, p_suffix: ' (koopia)' } });
+    const copy = tables.projects!.find((p) => p.name === 'Õie tänav 5 (koopia)');
+    expect(result).toEqual({ ok: true, data: { id: copy!.id } });
+    // the original's tax rate, not the profile default
+    expect(copy).toMatchObject({ client: 'Mari Maasikas', tax_rate: 24 });
+    expect(tables.rows!.filter((r) => r.project_id === copy!.id)).toHaveLength(4);
+    const newC1 = tables.project_columns!.find((c) => c.project_id === copy!.id && c.name === 'Ruum')!.id as string;
+    expect(tables.rows!.find((r) => r.project_id === copy!.id && r.description === 'Seinte krohvimine')!.extra).toEqual({ [newC1]: 'Köök' });
+    expect(newC1).not.toBe(C1);
+  });
+
+  it("can't copy someone else's project, a malformed id, or while signed out", async () => {
+    const { client, tables } = fakeSupabase(sampleTables());
+    expect(await duplicateProject(client, P2)).toEqual({ ok: false, error: 'Projekti ei leitud.' });
+    expect(await duplicateProject(client, 'x')).toEqual({ ok: false, error: 'Projekti ei leitud.' });
+    expect(tables.projects).toHaveLength(2);
+    expect(await duplicateProject(fakeSupabase(sampleTables(), { user: null }).client, P1)).toMatchObject({ ok: false });
+  });
+
+  it('hides database errors', async () => {
+    quiet();
+    expect(await duplicateProject(fakeSupabase(sampleTables(), { failOn: 'duplicate_project' }).client, P1)).toMatchObject({ ok: false });
   });
 });
 

@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Supabase } from '@/lib/queries';
-import { validation as t } from '@/lib/strings.et';
+import { validation as t, ui } from '@/lib/strings.et';
 import {
   createProjectSchema,
   definedOnly,
@@ -73,6 +73,19 @@ export async function deleteProject(supabase: Supabase, projectId: string): Prom
   if (error) return saveFailed('deleteProject', error);
   if (!data?.length) return fail(t.projectNotFound);
   return ok(null);
+}
+
+/** "Tee koopia": copies the project with its columns and rows, keeping its own tax rate (duplicate_project RPC). */
+export async function duplicateProject(supabase: Supabase, projectId: string): Promise<ActionResult<{ id: string }>> {
+  const userId = await currentUserId(supabase);
+  if (!userId) return notSignedIn();
+  if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
+
+  const { data, error } = await supabase.rpc('duplicate_project', { p_project_id: projectId, p_suffix: ui.projects.copySuffix });
+  // P0002 (no_data_found): missing, or RLS hides it.
+  if (error?.code === 'P0002') return fail(t.projectNotFound);
+  if (error) return saveFailed('duplicateProject', error);
+  return ok({ id: data });
 }
 
 /** Business name (row 1 of the export) and the default tax rate for NEW projects. */
