@@ -79,6 +79,7 @@ export const ui = {
     login: 'Logi sisse',
     signup: 'Loo konto',
     logout: 'Logi välja',
+    accountMenu: 'Konto',
     email: 'E-post',
     password: 'Parool',
     passwordHint: (min: number) => `Vähemalt ${min} märki.`,
