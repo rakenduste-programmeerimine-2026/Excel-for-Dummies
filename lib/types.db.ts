@@ -100,6 +100,9 @@ isOneToOne: false
             "delete_column":
 { Args: { "p_column_id": string }; Returns: undefined
                            },
+"duplicate_project":
+{ Args: { "p_project_id": string,"p_suffix": string }; Returns: string
+                           },
 "project_clients":
 { Args: Record<PropertyKey, never>; Returns: {
               "client": string
