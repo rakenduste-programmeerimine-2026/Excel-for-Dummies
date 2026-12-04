@@ -136,9 +136,9 @@ describe('searchProjects (projects list page)', () => {
 
   it('passes the sort and only the filters that are set', async () => {
     const { rpc, supabase } = client();
-    await searchProjects(supabase, { q: '', sort: 'name_asc', client: 'Mari Maasikas', from: '', to: '2026-12-31' }, 1);
+    await searchProjects(supabase, { q: '', sort: 'name_asc', client: 'Mari Maasikas' }, 1);
     expect(rpc).toHaveBeenCalledWith('search_projects', {
-      p_query: '', p_limit: 5, p_offset: 0, p_sort: 'name_asc', p_client: 'Mari Maasikas', p_to: '2026-12-31',
+      p_query: '', p_limit: 5, p_offset: 0, p_sort: 'name_asc', p_client: 'Mari Maasikas',
     });
   });
 

@@ -250,8 +250,6 @@ export async function searchProjects(
       p_sort: options.sort,
       // Filters that aren't set are left out, so the function's defaults (no filter) apply.
       ...(options.client && { p_client: options.client }),
-      ...(options.from && { p_from: options.from }),
-      ...(options.to && { p_to: options.to }),
     });
     if (error) throw new Error(`Loading projects failed: ${error.message}`);
     return data ?? [];
