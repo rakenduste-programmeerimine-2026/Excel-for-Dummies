@@ -100,6 +100,7 @@ Downloads the project as an .xlsx file. It uses the signed-in user's session coo
 | `200` | the .xlsx file, `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` |
 | `401` | `{ "error": "Palun logi sisse." }`: not signed in |
 | `404` | `{ "error": "Projekti ei leitud." }`: bad id, missing project, or someone else's project |
+| `429` | `{ "error": "Liiga palju päringuid. Oota hetk ja proovi uuesti." }`: more than 20 downloads a minute |
 | `500` | `{ "error": "Exceli faili loomine ebaõnnestus. Palun proovi uuesti." }` |
 
 The file is named `<project-name>-<yyyy-mm-dd>.xlsx` (date in Tallinn time). Non-ASCII names like `Õie tänav 5` are sent with an RFC 5987 header: `Content-Disposition: attachment; filename="..."; filename*=UTF-8''...`. Every response is sent with `Cache-Control: no-store`, so a download is never cached.
@@ -125,10 +126,12 @@ The UI changes data through Next.js server actions. Each one validates its input
 | File | Actions |
 |---|---|
 | `app/(auth)/actions.ts` | `signUp`, `signIn`, `signOut` |
-| `app/projects/actions.ts` | `createProject`, `updateProject`, `deleteProject`, `updateProfile` (business name, default käibemaks) |
+| `app/projects/actions.ts` | `createProject`, `updateProject`, `deleteProject`, `duplicateProject`, `updateProfile` (business name, default käibemaks) |
 | `app/projects/[id]/actions.ts` | `addRow`, `updateRow`, `duplicateRow`, `deleteRow`, `reorderRows`, `addColumn`, `renameColumn`, `deleteColumn` |
 
 The logic lives in `lib/actions/`, so it can be unit tested with a fake Supabase client.
+
+**Rate limits** (`lib/actions/rateLimit.ts`, counted per user in Postgres by `check_rate_limit`): row and column actions 120 a minute, project and profile actions 20 a minute. Over the limit an action returns `{ ok: false, error: "Liiga palju päringuid. Oota hetk ja proovi uuesti." }` and changes nothing. The auth actions rely on Supabase Auth's own limits. If the check itself fails, the action goes ahead (saving work matters more).
 
 ## Project structure
 
