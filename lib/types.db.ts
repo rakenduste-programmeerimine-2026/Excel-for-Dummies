@@ -71,6 +71,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"rate_limits": {
+                  Row: {
+                    "bucket": string,"count": number,"user_id": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bucket": string,"count": number,"user_id": string,"window_start": string
+                  }
+                  Update: {
+                    "bucket"?: string,"count"?: number,"user_id"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"rows": {
                   Row: {
                     "calc_type": Database["public"]['Enums']["calc_type"],"created_at": string | null,"date": string | null,"description": string,"extra": NonNullable<Json>,"id": string,"percent": number | null,"position": number,"project_id": string,"quantity": number | null,"unit": string | null,"unit_price": number | null
@@ -97,7 +111,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "delete_column":
+            "check_rate_limit":
+{ Args: { "p_bucket": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"delete_column":
 { Args: { "p_column_id": string }; Returns: undefined
                            },
 "duplicate_project":
