@@ -1,5 +1,6 @@
 // A small in-memory stand-in for the parts of supabase-js the backend uses
 // (select / insert / update / delete with eq, order, limit, single, maybeSingle; rpc; auth.getUser).
+// check_rate_limit allows every call unless `rateLimited` is set.
 // It mimics Row Level Security: a user only sees their own projects, profile, and the rows
 // and columns of their own projects. Every query is logged so tests can check filters.
 import { randomUUID } from 'node:crypto';
@@ -13,6 +14,7 @@ type Result = { data: unknown; error: Err };
 export type FakeOptions = {
   user?: { id: string } | null;
   failOn?: string; // table (or rpc name) whose call returns an error
+  rateLimited?: boolean; // check_rate_limit returns false
 };
 
 export type LogEntry = {
@@ -140,7 +142,14 @@ export function fakeSupabase(tables: Tables, options: FakeOptions = {}) {
     return builder;
   }
 
+  const rateChecks: unknown[] = []; // kept out of `log`, so tests looking for "the rpc" still find theirs
+
   function rpc(name: string, args: Record<string, unknown>): Promise<Result> {
+    if (name === 'check_rate_limit') {
+      rateChecks.push(args.p_bucket);
+      if (options.failOn === name) return Promise.resolve({ data: null, error: { message: `${name} exploded` } });
+      return Promise.resolve({ data: !options.rateLimited, error: null });
+    }
     log.push({ table: name, op: 'rpc', filters: [], orders: [], payload: args });
     if (options.failOn === name) return Promise.resolve({ data: null, error: { message: `${name} exploded` } });
     if (name === 'reorder_rows') {
@@ -195,7 +204,7 @@ export function fakeSupabase(tables: Tables, options: FakeOptions = {}) {
     rpc,
     auth: { getUser: () => Promise.resolve({ data: { user }, error: user ? null : { message: 'Auth session missing!' } }) },
   };
-  return { client: client as unknown as Supabase, log, tables };
+  return { client: client as unknown as Supabase, log, tables, rateChecks };
 }
 
 export const P1 = '11111111-1111-4111-8111-111111111111';

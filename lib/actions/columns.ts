@@ -3,7 +3,8 @@ import type { Supabase } from '@/lib/queries';
 import { validation as t } from '@/lib/strings.et';
 import { columnNameSchema, idSchema } from '@/lib/validation';
 import { currentUserId } from './projects';
-import { fail, fromZodError, notSignedIn, ok, saveFailed, type ActionResult } from './result';
+import { withinLimit } from './rateLimit';
+import { fail, fromZodError, notSignedIn, ok, saveFailed, tooManyRequests, type ActionResult } from './result';
 
 // The user's own extra text columns ("Lisa veerg"). They never take part in calculations.
 
@@ -12,6 +13,7 @@ export type ColumnData = { id: string; project_id: string; name: string; positio
 /** Adds a text column at the right end. `id` lets the editor create the id itself. */
 export async function addColumn(supabase: Supabase, projectId: string, input: { name: string; id?: string }): Promise<ActionResult<ColumnData>> {
   if (!(await currentUserId(supabase))) return notSignedIn();
+  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
   if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.invalidId);
   const name = columnNameSchema.safeParse(input.name);
@@ -46,6 +48,7 @@ export async function addColumn(supabase: Supabase, projectId: string, input: { 
 /** Renames a column. Values in rows.extra are keyed by the column id, so they stay as they are. */
 export async function renameColumn(supabase: Supabase, columnId: string, newName: string): Promise<ActionResult> {
   if (!(await currentUserId(supabase))) return notSignedIn();
+  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(columnId).success) return fail(t.columnNotFound);
   const name = columnNameSchema.safeParse(newName);
   if (!name.success) return fromZodError(name.error);
@@ -59,6 +62,7 @@ export async function renameColumn(supabase: Supabase, columnId: string, newName
 /** Deletes a column and its values in every row, in one transaction (delete_column RPC). */
 export async function deleteColumn(supabase: Supabase, columnId: string): Promise<ActionResult> {
   if (!(await currentUserId(supabase))) return notSignedIn();
+  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(columnId).success) return fail(t.columnNotFound);
 
   try {
