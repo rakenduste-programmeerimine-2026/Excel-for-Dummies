@@ -1,4 +1,5 @@
 import 'server-only';
+import { withinLimit } from '@/lib/actions/rateLimit';
 import { buildWorkbook } from '@/lib/excel/buildWorkbook';
 import { contentDisposition, exportFileName } from '@/lib/excel/fileName';
 import { getProjectForExport, type Supabase } from '@/lib/queries';
@@ -13,12 +14,13 @@ function errorResponse(status: number, message: string): Response {
 
 /**
  * GET /api/projects/[id]/export
- * 401 when signed out; 404 when the project doesn't exist or RLS hides it (the two look the same,
+ * 401 when signed out; 429 over the rate limit; 404 when the project doesn't exist or RLS hides it (the two look the same,
  * so nobody can probe for other users' projects); otherwise the .xlsx download.
  */
 export async function exportProject(supabase: Supabase, projectId: string, now: Date = new Date()): Promise<Response> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return errorResponse(401, api.notSignedIn);
+  if (!(await withinLimit(supabase, 'export'))) return errorResponse(429, api.tooManyRequests);
   if (!UUID.test(projectId)) return errorResponse(404, api.projectNotFound);
 
   try {

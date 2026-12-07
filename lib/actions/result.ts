@@ -11,6 +11,7 @@ export const fail = (error: string, fieldErrors?: Record<string, string>): Actio
   fieldErrors ? { ok: false, error, fieldErrors } : { ok: false, error };
 
 export const notSignedIn = () => fail(api.notSignedIn);
+export const tooManyRequests = () => fail(api.tooManyRequests);
 
 /** One message per field (the first), plus the first message overall for a toast. */
 export function fromZodError(error: ZodError): ActionResult<never> {

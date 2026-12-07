@@ -27,6 +27,7 @@ export const api = {
   notSignedIn: 'Palun logi sisse.',
   projectNotFound: 'Projekti ei leitud.',
   exportFailed: 'Exceli faili loomine ebaõnnestus. Palun proovi uuesti.',
+  tooManyRequests: 'Liiga palju päringuid. Oota hetk ja proovi uuesti.',
 } as const;
 
 /** Validation and save messages from the server actions (Backend area). */

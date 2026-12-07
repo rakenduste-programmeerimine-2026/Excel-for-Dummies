@@ -11,7 +11,8 @@ import {
   type UpdateProfileInput,
   type UpdateProjectInput,
 } from '@/lib/validation';
-import { fail, fromZodError, notSignedIn, ok, saveFailed, type ActionResult } from './result';
+import { withinLimit } from './rateLimit';
+import { fail, fromZodError, notSignedIn, ok, saveFailed, tooManyRequests, type ActionResult } from './result';
 
 // Logic of the project server actions. Each function gets the user's Supabase client,
 // so Row Level Security applies to every query. app/projects/actions.ts wraps them.
@@ -25,6 +26,7 @@ export async function currentUserId(supabase: Supabase): Promise<string | null> 
 export async function createProject(supabase: Supabase, input: CreateProjectInput): Promise<ActionResult<{ id: string }>> {
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
+  if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
   const parsed = createProjectSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
 
@@ -51,6 +53,7 @@ export async function createProject(supabase: Supabase, input: CreateProjectInpu
 export async function updateProject(supabase: Supabase, projectId: string, input: UpdateProjectInput): Promise<ActionResult> {
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
+  if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
   const parsed = updateProjectSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
@@ -67,6 +70,7 @@ export async function updateProject(supabase: Supabase, projectId: string, input
 export async function deleteProject(supabase: Supabase, projectId: string): Promise<ActionResult> {
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
+  if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
 
   const { data, error } = await supabase.from('projects').delete().eq('id', projectId).select('id');
@@ -79,6 +83,7 @@ export async function deleteProject(supabase: Supabase, projectId: string): Prom
 export async function duplicateProject(supabase: Supabase, projectId: string): Promise<ActionResult<{ id: string }>> {
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
+  if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
 
   const { data, error } = await supabase.rpc('duplicate_project', { p_project_id: projectId, p_suffix: ui.projects.copySuffix });
@@ -92,6 +97,7 @@ export async function duplicateProject(supabase: Supabase, projectId: string): P
 export async function updateProfile(supabase: Supabase, input: UpdateProfileInput): Promise<ActionResult> {
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
+  if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
   const parsed = updateProfileSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
 

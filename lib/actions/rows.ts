@@ -12,7 +12,8 @@ import {
   type RowPatchInput,
 } from '@/lib/validation';
 import { currentUserId } from './projects';
-import { fail, fromZodError, notSignedIn, ok, saveFailed, type ActionResult } from './result';
+import { withinLimit } from './rateLimit';
+import { fail, fromZodError, notSignedIn, ok, saveFailed, tooManyRequests, type ActionResult } from './result';
 
 // Logic of the row server actions (app/projects/[id]/actions.ts wraps them).
 // Every query runs as the user, so RLS stops anyone from touching another user's rows.
@@ -43,6 +44,7 @@ async function orderedRowIds(supabase: Supabase, projectId: string): Promise<str
 /** Appends an empty "Kindel summa" row. `id` lets the editor create the row id itself (optimistic UI). */
 export async function addRow(supabase: Supabase, projectId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
   if (!(await currentUserId(supabase))) return notSignedIn();
+  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
   if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.invalidId);
 
@@ -78,6 +80,7 @@ export async function addRow(supabase: Supabase, projectId: string, input: { id?
  */
 export async function updateRow(supabase: Supabase, rowId: string, patch: RowPatchInput): Promise<ActionResult<RowData>> {
   if (!(await currentUserId(supabase))) return notSignedIn();
+  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(rowId).success) return fail(t.rowNotFound);
   const parsed = rowPatchSchema.safeParse(patch);
   if (!parsed.success) return fromZodError(parsed.error);
@@ -112,6 +115,7 @@ export async function updateRow(supabase: Supabase, rowId: string, patch: RowPat
 /** Copies a row ("Tee koopia") and places the copy directly below the original. */
 export async function duplicateRow(supabase: Supabase, rowId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
   if (!(await currentUserId(supabase))) return notSignedIn();
+  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(rowId).success) return fail(t.rowNotFound);
   if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.invalidId);
 
@@ -156,6 +160,7 @@ export async function duplicateRow(supabase: Supabase, rowId: string, input: { i
 
 export async function deleteRow(supabase: Supabase, rowId: string): Promise<ActionResult<{ project_id: string }>> {
   if (!(await currentUserId(supabase))) return notSignedIn();
+  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(rowId).success) return fail(t.rowNotFound);
 
   const { data, error } = await supabase.from('rows').delete().eq('id', rowId).select('project_id');
@@ -171,6 +176,7 @@ export async function deleteRow(supabase: Supabase, rowId: string): Promise<Acti
  */
 export async function reorderRows(supabase: Supabase, projectId: string, rowIds: string[]): Promise<ActionResult> {
   if (!(await currentUserId(supabase))) return notSignedIn();
+  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
   const parsed = rowOrderSchema.safeParse(rowIds);
   if (!parsed.success) return fail(t.invalidOrder);
