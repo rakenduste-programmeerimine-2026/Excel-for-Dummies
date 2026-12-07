@@ -108,6 +108,19 @@ The user's own extra columns. Text only, and never used in calculations.
 
 Index: `project_columns (project_id, position)`.
 
+### `rate_limits`
+Request counters for rate limiting the server actions and the export route (#107). Only `check_rate_limit`
+reads or writes it. Clients have no access at all (RLS on, no policies, no grants).
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| `user_id` | `uuid` | no | | References `auth.users` **on delete cascade** |
+| `bucket` | `text` | no | | `rows`, `projects` or `export` (limits live in `lib/actions/rateLimit.ts`) |
+| `window_start` | `timestamptz` | no | | Start of the fixed window |
+| `count` | `int` | no | | Calls in this window |
+
+Primary key: `(user_id, bucket, window_start)`.
+
 ### `rows`
 
 | Column | Type | Null | Default | Notes |
@@ -166,6 +179,7 @@ RLS is **enabled on every table**. Every policy targets the `authenticated` role
 | `projects` | `user_id = auth.uid()` |
 | `project_columns` | the parent project belongs to the user |
 | `rows` | the parent project belongs to the user |
+| `rate_limits` | never (no policies; only `check_rate_limit` touches it) |
 
 Example for the child tables:
 
@@ -209,6 +223,7 @@ The limit lives in two places: this trigger and `MAX_ROWS` in `lib/limits.ts` (t
 ## RPC functions
 
 All run as `security invoker`, so RLS still applies. A user can't touch another user's project through them.
+The one exception is `check_rate_limit` (below).
 
 ### `reorder_rows(p_project_id uuid, p_row_ids uuid[])`
 Rewrites `position` for every row of the project in one transaction. `p_row_ids` is the full new order, and row `p_row_ids[i]` gets `position = i`. It raises an error unless the array contains exactly the project's row ids.
@@ -245,6 +260,16 @@ Raises `P0002` when the project doesn't exist or belongs to someone else (RLS hi
 ### `project_clients()`
 The user's distinct clients for the "Klient" filter. Names that differ only in case or surrounding spaces are one
 entry, spelled as in the most recent project. Estonian alphabet order.
+
+### `check_rate_limit(p_bucket text, p_max int, p_window_seconds int) returns boolean`
+Counts one call for the signed-in user (`auth.uid()`, never a parameter) in the current fixed window and returns
+`true` while the count is at most `p_max`. Returns `false` when signed out. `security definer`, because users can't
+touch `rate_limits` themselves. Only `authenticated` can execute it. Raises `22023` if `p_max` or
+`p_window_seconds` isn't positive.
+
+**Cleanup:** each call deletes the caller's windows older than 1 day, so no `pg_cron` job is needed. A user who
+stops using the app leaves a few old rows behind until their next call (or until the account is deleted). To clear
+everything by hand: `delete from public.rate_limits where window_start < now() - interval '1 day';`
 
 ## How things are created
 
