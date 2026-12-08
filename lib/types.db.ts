@@ -120,6 +120,9 @@ isOneToOne: false
 "duplicate_project":
 { Args: { "p_project_id": string,"p_suffix": string }; Returns: string
                            },
+"duplicate_row":
+{ Args: { "p_new_id"?: string,"p_row_id": string }; Returns: string
+                           },
 "project_clients":
 { Args: Record<PropertyKey, never>; Returns: {
               "client": string
