@@ -1,7 +1,8 @@
 import 'server-only';
 import type { Supabase } from '@/lib/queries';
-import { validation as t } from '@/lib/strings.et';
-import { columnNameSchema, idSchema } from '@/lib/validation';
+import { getLang } from '@/lib/lang';
+import { strings } from '@/lib/strings';
+import { idSchema, schemas } from '@/lib/validation';
 import { currentUserId } from './projects';
 import { withinLimit } from './rateLimit';
 import { fail, fromZodError, notSignedIn, ok, saveFailed, tooManyRequests, type ActionResult } from './result';
@@ -12,11 +13,13 @@ export type ColumnData = { id: string; project_id: string; name: string; positio
 
 /** Adds a text column at the right end. `id` lets the editor create the id itself. */
 export async function addColumn(supabase: Supabase, projectId: string, input: { name: string; id?: string }): Promise<ActionResult<ColumnData>> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
   if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
   if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.invalidId);
-  const name = columnNameSchema.safeParse(input.name);
+  const name = schemas[lang].columnNameSchema.safeParse(input.name);
   if (!name.success) return fromZodError(name.error);
 
   try {
@@ -47,10 +50,12 @@ export async function addColumn(supabase: Supabase, projectId: string, input: { 
 
 /** Renames a column. Values in rows.extra are keyed by the column id, so they stay as they are. */
 export async function renameColumn(supabase: Supabase, columnId: string, newName: string): Promise<ActionResult> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
   if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(columnId).success) return fail(t.columnNotFound);
-  const name = columnNameSchema.safeParse(newName);
+  const name = schemas[lang].columnNameSchema.safeParse(newName);
   if (!name.success) return fromZodError(name.error);
 
   const { data, error } = await supabase.from('project_columns').update({ name: name.data }).eq('id', columnId).select('id');
@@ -61,6 +66,8 @@ export async function renameColumn(supabase: Supabase, columnId: string, newName
 
 /** Deletes a column and its values in every row, in one transaction (delete_column RPC). */
 export async function deleteColumn(supabase: Supabase, columnId: string): Promise<ActionResult> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
   if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(columnId).success) return fail(t.columnNotFound);

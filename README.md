@@ -2,7 +2,7 @@
 
 A web app for small business owners who know almost nothing about Excel. The user creates a **project** (a client or an address), builds its table of rows, and downloads a formatted **.xlsx** file to send to the client. Every calculation in that file is a real Excel formula.
 
-The app is fully in Estonian. Code, comments and docs are in English.
+The app is in Estonian, with an English switch ("English" / "Eesti" in the header or account menu, saved in a `lang` cookie). The exported .xlsx and the auth emails are always Estonian. Code, comments and docs are in English.
 
 **Core features**
 
@@ -121,7 +121,7 @@ On failure it redirects to `/login?error=confirm`.
 
 ## Server actions
 
-The UI changes data through Next.js server actions. Each one validates its input with zod (Estonian error messages), runs as the signed-in user so RLS applies, and returns `{ ok: true, data }` or `{ ok: false, error }`.
+The UI changes data through Next.js server actions. Each one validates its input with zod (error messages in the user's language), runs as the signed-in user so RLS applies, and returns `{ ok: true, data }` or `{ ok: false, error }`.
 
 | File | Actions |
 |---|---|
@@ -149,7 +149,9 @@ lib/
   excel/                      workbook generation (layout, formulas, formatting)
   actions/                    server action logic
   supabase/                   server + browser clients
-  strings.et.ts               all Estonian UI and export text
+  strings.et.ts               all Estonian UI and export text (the source of truth)
+  strings.en.ts               English UI text, same keys (checked by strings.ts)
+  strings.ts / lang.ts        language type + cookie; getStrings() on the server, useStrings() in components
   validation.ts               zod schemas
 supabase/
   migrations/                 schema, RLS, functions (numbered SQL files)

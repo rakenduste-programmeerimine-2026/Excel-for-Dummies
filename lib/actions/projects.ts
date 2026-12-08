@@ -1,12 +1,11 @@
 import 'server-only';
 import type { Supabase } from '@/lib/queries';
-import { validation as t, ui } from '@/lib/strings.et';
+import { getLang } from '@/lib/lang';
+import { strings } from '@/lib/strings';
 import {
-  createProjectSchema,
   definedOnly,
   idSchema,
-  updateProfileSchema,
-  updateProjectSchema,
+  schemas,
   type CreateProjectInput,
   type UpdateProfileInput,
   type UpdateProjectInput,
@@ -24,10 +23,12 @@ export async function currentUserId(supabase: Supabase): Promise<string | null> 
 
 /** New project. Its tax rate is copied from the user's default; later changes to the default never touch it. */
 export async function createProject(supabase: Supabase, input: CreateProjectInput): Promise<ActionResult<{ id: string }>> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
   if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
-  const parsed = createProjectSchema.safeParse(input);
+  const parsed = schemas[lang].createProjectSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
 
   const { data: profile, error: profileError } = await supabase.from('profiles').select('default_tax_rate').eq('id', userId).maybeSingle();
@@ -51,11 +52,13 @@ export async function createProject(supabase: Supabase, input: CreateProjectInpu
 
 /** Name, client, address and this project's own tax rate. Only the given fields change. */
 export async function updateProject(supabase: Supabase, projectId: string, input: UpdateProjectInput): Promise<ActionResult> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
   if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
-  const parsed = updateProjectSchema.safeParse(input);
+  const parsed = schemas[lang].updateProjectSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
 
   const patch = definedOnly(parsed.data);
@@ -68,6 +71,8 @@ export async function updateProject(supabase: Supabase, projectId: string, input
 
 /** Deletes a project; its rows and columns go with it (on delete cascade). */
 export async function deleteProject(supabase: Supabase, projectId: string): Promise<ActionResult> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
   if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
@@ -81,12 +86,14 @@ export async function deleteProject(supabase: Supabase, projectId: string): Prom
 
 /** "Tee koopia": copies the project with its columns and rows, keeping its own tax rate (duplicate_project RPC). */
 export async function duplicateProject(supabase: Supabase, projectId: string): Promise<ActionResult<{ id: string }>> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
   if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
 
-  const { data, error } = await supabase.rpc('duplicate_project', { p_project_id: projectId, p_suffix: ui.projects.copySuffix });
+  const { data, error } = await supabase.rpc('duplicate_project', { p_project_id: projectId, p_suffix: strings[lang].ui.projects.copySuffix });
   // P0002 (no_data_found): missing, or RLS hides it.
   if (error?.code === 'P0002') return fail(t.projectNotFound);
   if (error) return saveFailed('duplicateProject', error);
@@ -95,10 +102,12 @@ export async function duplicateProject(supabase: Supabase, projectId: string): P
 
 /** Business name (row 1 of the export) and the default tax rate for NEW projects. */
 export async function updateProfile(supabase: Supabase, input: UpdateProfileInput): Promise<ActionResult> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   const userId = await currentUserId(supabase);
   if (!userId) return notSignedIn();
   if (!(await withinLimit(supabase, 'projects'))) return tooManyRequests();
-  const parsed = updateProfileSchema.safeParse(input);
+  const parsed = schemas[lang].updateProfileSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
 
   const patch = definedOnly(parsed.data);

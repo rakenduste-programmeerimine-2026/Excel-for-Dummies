@@ -6,12 +6,10 @@ import { flushSync } from 'react-dom';
 import { ActionMenu } from '@/components/ActionMenu';
 import type { CalcType } from '@/lib/calc';
 import { formatEur, parseDecimal } from '@/lib/format';
-import { ui } from '@/lib/strings.et';
+import { useStrings } from '@/components/LangProvider';
 import type { RowsAction } from './rowsReducer';
 import { DECIMALS, type EditorRow } from './types';
 import styles from './TableEditor.module.css';
-
-const t = ui.table;
 
 /** Field name shown above an input in the phone card layout (where there are no column headers).
  * Hidden from screen readers: each input already has a full name like "Kogus, rida 2". */
@@ -20,7 +18,7 @@ const CardLabel = ({ children }: { children: string }) => (
     {children}
   </span>
 );
-const calcTypes = Object.keys(t.calcTypes) as CalcType[];
+const calcTypes: CalcType[] = ['fixed', 'qty_price', 'percent'];
 
 type Props = {
   row: EditorRow;
@@ -37,6 +35,7 @@ type Props = {
 };
 
 export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDuplicate, showQuantity, drop }: Props) {
+  const t = useStrings().ui.table;
   const label = (field: string) => `${field}, ${t.rowLabel(no)}`;
   const update = (patch: Partial<Omit<EditorRow, 'id'>>) => dispatch({ type: 'update', id: row.id, patch });
 
@@ -195,6 +194,7 @@ type NumberFieldProps = {
 
 // Text input, not type="number": number inputs reject "12,50" in some browsers and locales.
 function NumberField({ value, decimals, label, placeholder, onChange }: NumberFieldProps) {
+  const t = useStrings().ui.table;
   const errorId = useId();
   const invalid = parseDecimal(value, decimals) === 'invalid';
   return (
@@ -229,6 +229,7 @@ const OTHER = '__other__';
 
 /** Unit dropdown with a "Muu…" option that reveals a text input for units not on the list. */
 function UnitField({ value, label, onChange }: UnitFieldProps) {
+  const t = useStrings().ui.table;
   const customInput = useRef<HTMLInputElement>(null);
   // A saved unit that isn't on the list opens in "Muu…" mode, so nothing is lost.
   const [custom, setCustom] = useState(value !== '' && !t.units.includes(value));

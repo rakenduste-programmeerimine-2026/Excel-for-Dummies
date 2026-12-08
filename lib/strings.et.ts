@@ -75,6 +75,7 @@ export const ui = {
   appName: 'Lihtne Excel',
   backToProjects: 'Tagasi',
   appDescription: 'Koosta projekti eelarve ja laadi see alla Exceli failina.',
+  switchLanguage: 'English', // the other language, in its own name
   auth: {
     login: 'Logi sisse',
     signup: 'Loo konto',

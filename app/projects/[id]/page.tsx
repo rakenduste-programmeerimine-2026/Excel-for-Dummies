@@ -7,7 +7,7 @@ import { toEditorRow } from '@/components/table/rowsReducer';
 import { currentUserId } from '@/lib/actions/projects';
 import { toRowData } from '@/lib/actions/rows';
 import { toNumber } from '@/lib/queries';
-import { ui } from '@/lib/strings.et';
+import { getStrings } from '@/lib/lang';
 import { createClient } from '@/lib/supabase/server';
 import { idSchema } from '@/lib/validation';
 // shortcut: out of alphabetical order to avoid a merge conflict with fe/57; sort after both merge
@@ -44,6 +44,7 @@ const loadProject = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const project = await loadProject((await params).id);
+  const { ui } = await getStrings();
   return { title: `${project?.name ?? ui.project.fallbackTitle} · ${ui.appName}` };
 }
 
@@ -52,6 +53,7 @@ export default async function ProjectPage({ params }: Params) {
   if (!(await currentUserId(await createClient()))) redirect('/login');
   const project = await loadProject(id);
   if (!project) notFound();
+  const { ui } = await getStrings();
   const details = [project.client, project.address].filter(Boolean).join(' · ');
 
   return (

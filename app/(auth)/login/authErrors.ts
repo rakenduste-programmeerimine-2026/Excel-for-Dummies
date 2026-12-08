@@ -1,12 +1,10 @@
-import { ui } from '@/lib/strings.et';
-
-const t = ui.auth.errors;
+import type { Strings } from '@/lib/strings';
 
 // Must match minimum_password_length in supabase/config.toml (and the hosted project's setting).
 export const MIN_PASSWORD_LENGTH = 6;
 
-/** Turns a Supabase Auth error into Estonian text. Supabase's own messages are English, so never show them. */
-export function authErrorMessage(error: { code?: string; name?: string }): string {
+/** Turns a Supabase Auth error into our own text. Supabase's messages are always English, so never show them. */
+export function authErrorMessage(error: { code?: string; name?: string }, t: Strings['ui']['auth']['errors']): string {
   switch (error.code) {
     case 'invalid_credentials':
       return t.invalidCredentials;

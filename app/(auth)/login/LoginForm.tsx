@@ -3,26 +3,23 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { ui } from '@/lib/strings.et';
+import { useStrings } from '@/components/LangProvider';
 import { authErrorMessage, MIN_PASSWORD_LENGTH } from './authErrors';
 import styles from './page.module.css';
 
-const t = ui.auth;
-
-// The browser's own validation messages follow the browser language (often English), so set ours.
-function setEstonianValidity(input: HTMLInputElement) {
-  const v = input.validity;
-  if (v.valueMissing) input.setCustomValidity(input.type === 'email' ? t.emailRequired : t.passwordRequired);
-  else if (v.typeMismatch) input.setCustomValidity(t.emailInvalid);
-  else if (v.tooShort) input.setCustomValidity(t.passwordTooShort(MIN_PASSWORD_LENGTH));
-}
-
-const fieldProps = {
-  onInvalid: (e: FormEvent<HTMLInputElement>) => setEstonianValidity(e.currentTarget),
-  onInput: (e: FormEvent<HTMLInputElement>) => e.currentTarget.setCustomValidity(''),
-};
-
 export function LoginForm() {
+  const t = useStrings().ui.auth;
+  // The browser's own validation messages follow the browser language, not the app's, so set ours.
+  const fieldProps = {
+    onInvalid: (e: FormEvent<HTMLInputElement>) => {
+      const input = e.currentTarget;
+      const v = input.validity;
+      if (v.valueMissing) input.setCustomValidity(input.type === 'email' ? t.emailRequired : t.passwordRequired);
+      else if (v.typeMismatch) input.setCustomValidity(t.emailInvalid);
+      else if (v.tooShort) input.setCustomValidity(t.passwordTooShort(MIN_PASSWORD_LENGTH));
+    },
+    onInput: (e: FormEvent<HTMLInputElement>) => e.currentTarget.setCustomValidity(''),
+  };
   const router = useRouter();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [showPassword, setShowPassword] = useState(false);
@@ -45,7 +42,7 @@ export function LoginForm() {
       : await supabase.auth.signInWithPassword(credentials);
 
     if (error) {
-      setError(authErrorMessage(error));
+      setError(authErrorMessage(error, t.errors));
       setPending(false);
     } else if (!data.session) {
       // Sign-up with email confirmation on: there's no session until the user clicks the link.

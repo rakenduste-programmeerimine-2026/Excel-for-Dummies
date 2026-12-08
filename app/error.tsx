@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { ui } from '@/lib/strings.et';
+import { useStrings } from '@/components/LangProvider';
 import styles from './status.module.css';
 
 // error.message is never shown: it's technical English text. Next logs it on the server.
 export default function Error({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  const { ui } = useStrings();
   return (
     <div className={styles.status}>
       <title>{`${ui.status.errorTitle} · ${ui.appName}`}</title>

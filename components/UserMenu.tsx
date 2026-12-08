@@ -3,13 +3,15 @@
 import { CircleUser, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { useId, useRef } from 'react';
+import { useStrings } from '@/components/LangProvider';
+import { LangSwitch } from '@/components/LangSwitch';
 import { LogoutButton } from '@/components/LogoutButton';
-import { ui } from '@/lib/strings.et';
 import styles from '@/app/layout.module.css';
 
 // Native popover (like RowMenu): Esc, click outside and returning focus come from the browser.
 // A plain Tab-through list, not role="menu": that would need arrow-key navigation too.
 export function UserMenu({ email }: { email: string | undefined }) {
+  const { ui } = useStrings();
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
   return (
@@ -24,6 +26,7 @@ export function UserMenu({ email }: { email: string | undefined }) {
           <Settings size={18} aria-hidden />
           {ui.settings.title}
         </Link>
+        <LangSwitch className={styles.menuItem} />
         <LogoutButton />
       </div>
     </>

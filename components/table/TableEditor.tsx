@@ -2,17 +2,15 @@
 
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type DragEvent } from 'react';
 import * as rowActions from '@/app/projects/[id]/actions';
+import { useStrings } from '@/components/LangProvider';
 import { calcProject } from '@/lib/calc';
 import { MAX_ROWS } from '@/lib/limits';
-import { ui, validation } from '@/lib/strings.et';
 import { Autosaver, type SaveStatus } from './autosave';
 import { RowEditor } from './RowEditor';
 import { rowsReducer, toRowInput, type RowsAction } from './rowsReducer';
 import { TotalsBlock } from './TotalsBlock';
 import type { EditorRow } from './types';
 import styles from './TableEditor.module.css';
-
-const t = ui.table;
 
 // crypto.randomUUID only exists in secure contexts (https, localhost), not when testing a phone over the LAN.
 // The fallback still builds a v4 UUID, because the server actions only accept UUIDs as row ids.
@@ -23,9 +21,6 @@ const newId = () =>
         (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0]! & (15 >> (Number(c) / 4)))).toString(16),
       );
 
-const statusText = (status: SaveStatus) =>
-  status.state === 'saving' ? t.saving : status.state === 'saved' ? t.saved : status.state === 'error' ? status.message : '';
-
 type Props = {
   projectId: string;
   initialRows: EditorRow[];
@@ -33,10 +28,14 @@ type Props = {
 };
 
 export function TableEditor({ projectId, initialRows, taxRate }: Props) {
+  const { ui, validation } = useStrings();
+  const t = ui.table;
+  const statusText = (status: SaveStatus) =>
+    status.state === 'saving' ? t.saving : status.state === 'saved' ? t.saved : status.state === 'error' ? status.message : '';
   const [rows, dispatch] = useReducer(rowsReducer, initialRows);
   const captionId = useId();
   const [status, setStatus] = useState<SaveStatus>({ state: 'idle' });
-  const [saver] = useState(() => new Autosaver(projectId, rowActions, setStatus));
+  const [saver] = useState(() => new Autosaver(projectId, rowActions, setStatus, validation.saveFailed));
   const full = rows.length >= MAX_ROWS;
   const showQuantity = rows.some((row) => row.calc_type === 'qty_price');
   const totals = useMemo(() => calcProject(rows.map(toRowInput), taxRate), [rows, taxRate]);

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { currentUserId } from '@/lib/actions/projects';
 import { projectClients, searchProjects, toNumber } from '@/lib/queries';
-import { ui } from '@/lib/strings.et';
+import { getStrings } from '@/lib/lang';
 import { createClient } from '@/lib/supabase/server';
 import { ProjectDialog } from './ProjectDialog';
 import { ProjectList } from './ProjectList';
@@ -11,13 +11,16 @@ import { ProjectSearch } from './ProjectSearch';
 import { isDefault, readListOptions } from './listOptions';
 import styles from './page.module.css';
 
-export const metadata: Metadata = { title: `${ui.projects.title} · ${ui.appName}` };
-
-const t = ui.projects;
+export async function generateMetadata(): Promise<Metadata> {
+  const { ui } = await getStrings();
+  return { title: `${ui.projects.title} · ${ui.appName}` };
+}
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function ProjectsPage({ searchParams }: Props) {
+  const { ui } = await getStrings();
+  const t = ui.projects;
   const params = await searchParams;
   const options = readListOptions(params);
   const page = Number(Array.isArray(params.page) ? params.page[0] : params.page) || 1;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createProjectSchema, decimal, definedOnly, idSchema, taxRate, updateProjectSchema } from '@/lib/validation';
+import { definedOnly, idSchema, schemas } from '@/lib/validation';
+
+const { createProjectSchema, decimal, taxRate, updateProjectSchema } = schemas.et;
 
 describe('decimal(): numbers typed the Estonian way', () => {
   const money = decimal(2);
@@ -56,5 +58,12 @@ describe('project schemas', () => {
   it('idSchema accepts uuids only', () => {
     expect(idSchema.safeParse('11111111-1111-4111-8111-111111111111').success).toBe(true);
     expect(idSchema.safeParse('1; drop table').success).toBe(false);
+  });
+});
+
+describe('schemas.en', () => {
+  it('gives the same rules with English messages', () => {
+    expect(schemas.en.createProjectSchema.safeParse({ name: '   ' }).error?.issues[0]?.message).toBe('Enter a project name.');
+    expect(schemas.en.taxRate.parse('25,5')).toBe(25.5);
   });
 });

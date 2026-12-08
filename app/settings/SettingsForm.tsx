@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { ui, validation } from '@/lib/strings.et';
+import { useStrings } from '@/components/LangProvider';
 import { updateProfile } from '../projects/actions';
 import { taxRateText } from '../projects/newProject';
 import styles from '../projects/page.module.css';
 
-const t = ui.settings;
-
 export function SettingsForm({ businessName, defaultTaxRate }: { businessName: string; defaultTaxRate: number }) {
+  const { ui, validation } = useStrings();
+  const t = ui.settings;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);

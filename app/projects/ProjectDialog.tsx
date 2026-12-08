@@ -2,12 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, type FormEvent, type RefObject } from 'react';
-import { ui, validation } from '@/lib/strings.et';
+import { useLang } from '@/components/LangProvider';
+import { strings } from '@/lib/strings';
 import { createProject, updateProject } from './actions';
 import { readNewProjectForm, taxRateText } from './newProject';
 import styles from './page.module.css';
-
-const t = ui.projects;
 
 export type EditableProject = { id: string; name: string; client: string | null; address: string | null; tax_rate: number };
 
@@ -20,6 +19,9 @@ type Props =
   | { project: EditableProject; dialogRef: RefObject<HTMLDialogElement | null>; defaultTaxRate?: never };
 
 export function ProjectDialog({ defaultTaxRate, project, dialogRef }: Props) {
+  const lang = useLang();
+  const { ui, validation } = strings[lang];
+  const t = ui.projects;
   const router = useRouter();
   const ownDialog = useRef<HTMLDialogElement>(null);
   const dialog = dialogRef ?? ownDialog;
@@ -31,7 +33,7 @@ export function ProjectDialog({ defaultTaxRate, project, dialogRef }: Props) {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const read = readNewProjectForm(new FormData(e.currentTarget), taxRate);
+    const read = readNewProjectForm(new FormData(e.currentTarget), taxRate, lang);
     if (!read.ok) return setError(read.error);
     setPending(true);
     setError('');

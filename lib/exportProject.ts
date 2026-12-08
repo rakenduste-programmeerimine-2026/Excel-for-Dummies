@@ -3,7 +3,7 @@ import { withinLimit } from '@/lib/actions/rateLimit';
 import { buildWorkbook } from '@/lib/excel/buildWorkbook';
 import { contentDisposition, exportFileName } from '@/lib/excel/fileName';
 import { getProjectForExport, type Supabase } from '@/lib/queries';
-import { api } from '@/lib/strings.et';
+import { getStrings } from '@/lib/lang';
 
 export const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,6 +18,7 @@ function errorResponse(status: number, message: string): Response {
  * so nobody can probe for other users' projects); otherwise the .xlsx download.
  */
 export async function exportProject(supabase: Supabase, projectId: string, now: Date = new Date()): Promise<Response> {
+  const { api } = await getStrings(); // the .xlsx stays Estonian; only these errors follow the UI language
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return errorResponse(401, api.notSignedIn);
   if (!(await withinLimit(supabase, 'export'))) return errorResponse(429, api.tooManyRequests);

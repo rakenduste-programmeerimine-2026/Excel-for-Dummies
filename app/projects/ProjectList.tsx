@@ -1,13 +1,11 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ProjectListItem } from '@/lib/queries';
-import { ui } from '@/lib/strings.et';
+import { getStrings } from '@/lib/lang';
 import { isDefault, listHref, type ListOptions } from './listOptions';
 import { pageItems } from './pageItems';
 import { ProjectMenu } from './ProjectMenu';
 import styles from './page.module.css';
-
-const t = ui.projects;
 
 type Props = {
   projects: ProjectListItem[];
@@ -19,7 +17,8 @@ type Props = {
 
 
 /** One page of projects (already searched and paginated on the server) with "Eelmine / Järgmine" links. */
-export function ProjectList({ projects, options, page, pageCount, total }: Props) {
+export async function ProjectList({ projects, options, page, pageCount, total }: Props) {
+  const t = (await getStrings()).ui.projects;
   return (
     <>
       {/* Tells screen reader users the list changed while they type. */}

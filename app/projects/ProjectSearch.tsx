@@ -3,11 +3,9 @@
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ui } from '@/lib/strings.et';
+import { useStrings } from '@/components/LangProvider';
 import { DEFAULT_OPTIONS, listHref, SORTS, type ListOptions } from './listOptions';
 import styles from './page.module.css';
-
-const t = ui.projects;
 
 type Props = { options: ListOptions; clients: string[]; children?: ReactNode }; // children: buttons after "Filtreeri" ("Uus projekt")
 
@@ -17,6 +15,7 @@ type Props = { options: ListOptions; clients: string[]; children?: ReactNode }; 
  * paginates. Any change starts again from page 1.
  */
 export function ProjectSearch({ options, clients, children }: Props) {
+  const t = useStrings().ui.projects;
   const router = useRouter();
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);

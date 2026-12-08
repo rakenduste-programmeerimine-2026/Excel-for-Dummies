@@ -4,12 +4,10 @@ import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { ActionMenu } from '@/components/ActionMenu';
-import { ui, validation } from '@/lib/strings.et';
+import { useStrings } from '@/components/LangProvider';
 import { deleteProject, duplicateProject } from './actions';
 import { ProjectDialog, type EditableProject } from './ProjectDialog';
 import styles from './page.module.css';
-
-const t = ui.projects;
 
 /**
  * The ⋯ menu of a project: "Muuda projekti andmeid", "Tee koopia" and "Kustuta" (with a confirmation
@@ -17,6 +15,8 @@ const t = ui.projects;
  * (`onProjectPage`) a copy opens the new project and a delete goes back to the list.
  */
 export function ProjectMenu({ project, onProjectPage = false }: { project: EditableProject; onProjectPage?: boolean }) {
+  const { ui, validation } = useStrings();
+  const t = ui.projects;
   const { id, name } = project;
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);

@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ui } from '@/lib/strings.et';
+import { getStrings } from '@/lib/lang';
 import styles from './status.module.css';
 
-export const metadata: Metadata = { title: `${ui.status.notFoundTitle} · ${ui.appName}` };
+export async function generateMetadata(): Promise<Metadata> {
+  const { ui } = await getStrings();
+  return { title: `${ui.status.notFoundTitle} · ${ui.appName}` };
+}
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { ui } = await getStrings();
   return (
     <div className={styles.status}>
       <h1 className={styles.title}>{ui.status.notFoundTitle}</h1>
