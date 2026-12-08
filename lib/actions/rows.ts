@@ -1,7 +1,7 @@
 import 'server-only';
 import { MAX_ROWS } from '@/lib/limits';
 import { ROW_COLUMNS, toRowData, type RowData, type Supabase } from '@/lib/queries';
-import { getLang } from '@/lib/lang';
+import { getLang, getStrings } from '@/lib/lang';
 import { strings } from '@/lib/strings';
 import { calcTypeDefaults, definedOnly, idSchema, rowOrderSchema, schemas, type RowPatchInput } from '@/lib/validation';
 import { currentUserId } from './projects';
@@ -9,10 +9,6 @@ import { fail, fromZodError, notSignedIn, ok, saveFailed, type ActionResult } fr
 
 // Logic of the row server actions (app/projects/[id]/actions.ts wraps them).
 // Every query runs as the user, so RLS stops anyone from touching another user's rows.
-
-// RowData and toRowData live in lib/queries.ts (shared with the page queries); re-exported here
-// because the project page already imports them from this file.
-export { toRowData, type RowData };
 
 async function loadRow(supabase: Supabase, rowId: string) {
   return supabase.from('rows').select(ROW_COLUMNS).eq('id', rowId).maybeSingle();
@@ -29,16 +25,15 @@ const isRowLimit = (error: unknown) => (error as { code?: string } | null)?.code
 
 /** Appends an empty "Kindel summa" row. `id` lets the editor create the row id itself (optimistic UI). */
 export async function addRow(supabase: Supabase, projectId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
-  const lang = await getLang();
-  const t = strings[lang].validation;
-  if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
-  if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.invalidId);
+  const t = await getStrings();
+  if (!(await currentUserId(supabase))) return notSignedIn(t);
+  if (!idSchema.safeParse(projectId).success) return fail(t.validation.projectNotFound);
+  if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.validation.invalidId);
 
   try {
     const { data: project, error: projectError } = await supabase.from('projects').select('id').eq('id', projectId).maybeSingle();
     if (projectError) throw projectError;
-    if (!project) return fail(t.projectNotFound);
+    if (!project) return fail(t.validation.projectNotFound);
 
     const { data, error } = await supabase
       .from('rows')
@@ -56,8 +51,8 @@ export async function addRow(supabase: Supabase, projectId: string, input: { id?
     if (error) throw error;
     return ok(toRowData(data));
   } catch (error) {
-    if (isRowLimit(error)) return fail(t.tooManyRows(MAX_ROWS));
-    return saveFailed('addRow', error);
+    if (isRowLimit(error)) return fail(t.validation.tooManyRows(MAX_ROWS));
+    return saveFailed(t, 'addRow', error);
   }
 }
 
@@ -67,17 +62,17 @@ export async function addRow(supabase: Supabase, projectId: string, input: { id?
  */
 export async function updateRow(supabase: Supabase, rowId: string, patch: RowPatchInput): Promise<ActionResult<RowData>> {
   const lang = await getLang();
-  const t = strings[lang].validation;
-  if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!idSchema.safeParse(rowId).success) return fail(t.rowNotFound);
+  const t = strings[lang];
+  if (!(await currentUserId(supabase))) return notSignedIn(t);
+  if (!idSchema.safeParse(rowId).success) return fail(t.validation.rowNotFound);
   const parsed = schemas[lang].rowPatchSchema.safeParse(patch);
-  if (!parsed.success) return fromZodError(parsed.error);
+  if (!parsed.success) return fromZodError(t, parsed.error);
   const changes = definedOnly(parsed.data);
 
   try {
     const { data: current, error: loadError } = await loadRow(supabase, rowId);
     if (loadError) throw loadError;
-    if (!current) return fail(t.rowNotFound);
+    if (!current) return fail(t.validation.rowNotFound);
     if (Object.keys(changes).length === 0) return ok(toRowData(current));
 
     const stored = toRowData(current);
@@ -96,43 +91,41 @@ export async function updateRow(supabase: Supabase, rowId: string, patch: RowPat
     if (error) throw error;
     return ok(toRowData(data));
   } catch (error) {
-    return saveFailed('updateRow', error);
+    return saveFailed(t, 'updateRow', error);
   }
 }
 
 /** Copies a row ("Tee koopia") directly below the original, in one transaction (duplicate_row RPC). */
 export async function duplicateRow(supabase: Supabase, rowId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
-  const lang = await getLang();
-  const t = strings[lang].validation;
-  if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!idSchema.safeParse(rowId).success) return fail(t.rowNotFound);
-  if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.invalidId);
+  const t = await getStrings();
+  if (!(await currentUserId(supabase))) return notSignedIn(t);
+  if (!idSchema.safeParse(rowId).success) return fail(t.validation.rowNotFound);
+  if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.validation.invalidId);
 
   try {
     const { data: copyId, error } = await supabase.rpc('duplicate_row', { p_row_id: rowId, ...(input.id ? { p_new_id: input.id } : {}) });
     // P0002 (no_data_found): missing, or RLS hides it.
-    if (error?.code === 'P0002') return fail(t.rowNotFound);
+    if (error?.code === 'P0002') return fail(t.validation.rowNotFound);
     if (error) throw error;
     const { data: copy, error: loadError } = await loadRow(supabase, copyId);
     if (loadError) throw loadError;
     if (!copy) throw new Error(`duplicateRow: copy ${copyId} not found`);
     return ok(toRowData(copy));
   } catch (error) {
-    if (isRowLimit(error)) return fail(t.tooManyRows(MAX_ROWS));
-    return saveFailed('duplicateRow', error);
+    if (isRowLimit(error)) return fail(t.validation.tooManyRows(MAX_ROWS));
+    return saveFailed(t, 'duplicateRow', error);
   }
 }
 
 export async function deleteRow(supabase: Supabase, rowId: string): Promise<ActionResult<{ project_id: string }>> {
-  const lang = await getLang();
-  const t = strings[lang].validation;
-  if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!idSchema.safeParse(rowId).success) return fail(t.rowNotFound);
+  const t = await getStrings();
+  if (!(await currentUserId(supabase))) return notSignedIn(t);
+  if (!idSchema.safeParse(rowId).success) return fail(t.validation.rowNotFound);
 
   const { data, error } = await supabase.from('rows').delete().eq('id', rowId).select('project_id');
-  if (error) return saveFailed('deleteRow', error);
+  if (error) return saveFailed(t, 'deleteRow', error);
   const deleted = data?.[0];
-  if (!deleted) return fail(t.rowNotFound);
+  if (!deleted) return fail(t.validation.rowNotFound);
   return ok({ project_id: deleted.project_id });
 }
 
@@ -141,19 +134,18 @@ export async function deleteRow(supabase: Supabase, rowId: string): Promise<Acti
  * shows it after "Liiguta üles/alla". The database RPC rewrites positions in one transaction.
  */
 export async function reorderRows(supabase: Supabase, projectId: string, rowIds: string[]): Promise<ActionResult> {
-  const lang = await getLang();
-  const t = strings[lang].validation;
-  if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
+  const t = await getStrings();
+  if (!(await currentUserId(supabase))) return notSignedIn(t);
+  if (!idSchema.safeParse(projectId).success) return fail(t.validation.projectNotFound);
   const parsed = rowOrderSchema.safeParse(rowIds);
-  if (!parsed.success) return fail(t.invalidOrder);
+  if (!parsed.success) return fail(t.validation.invalidOrder);
 
   const { error } = await supabase.rpc('reorder_rows', { p_project_id: projectId, p_row_ids: parsed.data });
   if (error) {
     // 22023 (invalid_parameter_value) = raised by reorder_rows when the ids aren't exactly the
     // project's rows, e.g. a row was added or deleted in another tab. See supabase/migrations/*_functions.sql.
-    if (error.code === '22023') return fail(t.invalidOrder);
-    return saveFailed('reorderRows', error);
+    if (error.code === '22023') return fail(t.validation.invalidOrder);
+    return saveFailed(t, 'reorderRows', error);
   }
   return ok(null);
 }

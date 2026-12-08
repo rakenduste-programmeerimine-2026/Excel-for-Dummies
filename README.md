@@ -77,6 +77,7 @@ Local Supabase uses fixed ports, so only one local Supabase project can run at a
 | Command | What it does |
 |---|---|
 | `npm run dev` | local dev server |
+| `npx next dev --experimental-https` | dev server over https, for testing on a phone over the LAN (the editor needs a secure context for `crypto.randomUUID`) |
 | `npm run build` / `npm start` | production build / serve it |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript, no emit |

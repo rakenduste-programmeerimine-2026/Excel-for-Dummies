@@ -1,4 +1,4 @@
-import type { RowData } from '@/lib/actions/rows';
+import type { RowData } from '@/lib/queries';
 import type { RowInput } from '@/lib/calc';
 import { parseDecimal } from '@/lib/format';
 import { DECIMALS, type EditorRow } from './types';

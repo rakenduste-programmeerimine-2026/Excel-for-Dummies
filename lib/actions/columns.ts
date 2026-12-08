@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Supabase } from '@/lib/queries';
-import { getLang } from '@/lib/lang';
+import { getLang, getStrings } from '@/lib/lang';
 import { strings } from '@/lib/strings';
 import { idSchema, schemas } from '@/lib/validation';
 import { currentUserId } from './projects';
@@ -13,17 +13,17 @@ export type ColumnData = { id: string; project_id: string; name: string; positio
 /** Adds a text column at the right end. `id` lets the editor create the id itself. */
 export async function addColumn(supabase: Supabase, projectId: string, input: { name: string; id?: string }): Promise<ActionResult<ColumnData>> {
   const lang = await getLang();
-  const t = strings[lang].validation;
-  if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
-  if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.invalidId);
+  const t = strings[lang];
+  if (!(await currentUserId(supabase))) return notSignedIn(t);
+  if (!idSchema.safeParse(projectId).success) return fail(t.validation.projectNotFound);
+  if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.validation.invalidId);
   const name = schemas[lang].columnNameSchema.safeParse(input.name);
-  if (!name.success) return fromZodError(name.error);
+  if (!name.success) return fromZodError(t, name.error);
 
   try {
     const { data: project, error: projectError } = await supabase.from('projects').select('id').eq('id', projectId).maybeSingle();
     if (projectError) throw projectError;
-    if (!project) return fail(t.projectNotFound);
+    if (!project) return fail(t.validation.projectNotFound);
 
     const { data: last, error: lastError } = await supabase
       .from('project_columns')
@@ -42,44 +42,43 @@ export async function addColumn(supabase: Supabase, projectId: string, input: { 
     if (error) throw error;
     return ok(data);
   } catch (error) {
-    return saveFailed('addColumn', error);
+    return saveFailed(t, 'addColumn', error);
   }
 }
 
 /** Renames a column. Values in rows.extra are keyed by the column id, so they stay as they are. */
 export async function renameColumn(supabase: Supabase, columnId: string, newName: string): Promise<ActionResult> {
   const lang = await getLang();
-  const t = strings[lang].validation;
-  if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!idSchema.safeParse(columnId).success) return fail(t.columnNotFound);
+  const t = strings[lang];
+  if (!(await currentUserId(supabase))) return notSignedIn(t);
+  if (!idSchema.safeParse(columnId).success) return fail(t.validation.columnNotFound);
   const name = schemas[lang].columnNameSchema.safeParse(newName);
-  if (!name.success) return fromZodError(name.error);
+  if (!name.success) return fromZodError(t, name.error);
 
   const { data, error } = await supabase.from('project_columns').update({ name: name.data }).eq('id', columnId).select('id');
-  if (error) return saveFailed('renameColumn', error);
-  if (!data?.length) return fail(t.columnNotFound);
+  if (error) return saveFailed(t, 'renameColumn', error);
+  if (!data?.length) return fail(t.validation.columnNotFound);
   return ok(null);
 }
 
 /** Deletes a column and its values in every row, in one transaction (delete_column RPC). */
 export async function deleteColumn(supabase: Supabase, columnId: string): Promise<ActionResult> {
-  const lang = await getLang();
-  const t = strings[lang].validation;
-  if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!idSchema.safeParse(columnId).success) return fail(t.columnNotFound);
+  const t = await getStrings();
+  if (!(await currentUserId(supabase))) return notSignedIn(t);
+  if (!idSchema.safeParse(columnId).success) return fail(t.validation.columnNotFound);
 
   try {
     // The RPC returns nothing either way, so check first that the user can see the column.
     const { data: column, error: loadError } = await supabase.from('project_columns').select('id').eq('id', columnId).maybeSingle();
     if (loadError) throw loadError;
-    if (!column) return fail(t.columnNotFound);
+    if (!column) return fail(t.validation.columnNotFound);
 
     const { error } = await supabase.rpc('delete_column', { p_column_id: columnId });
     // P0002 (no_data_found): the column was deleted in the meantime, e.g. in another tab.
-    if (error?.code === 'P0002') return fail(t.columnNotFound);
+    if (error?.code === 'P0002') return fail(t.validation.columnNotFound);
     if (error) throw error;
     return ok(null);
   } catch (error) {
-    return saveFailed('deleteColumn', error);
+    return saveFailed(t, 'deleteColumn', error);
   }
 }

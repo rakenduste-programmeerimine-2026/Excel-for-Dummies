@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calcRows } from '@/lib/calc';
 import { emptyRow, rowsReducer, toEditorRow, toRowInput } from '@/components/table/rowsReducer';
-import type { RowData } from '@/lib/actions/rows';
+import type { RowData } from '@/lib/queries';
 import type { EditorRow } from '@/components/table/types';
 
 const row = (id: string, patch: Partial<EditorRow> = {}): EditorRow => ({ ...emptyRow(id), ...patch });

@@ -1,5 +1,5 @@
 import type { ActionResult } from '@/lib/actions/result';
-import type { RowData } from '@/lib/actions/rows';
+import type { RowData } from '@/lib/queries';
 import { parseDecimal } from '@/lib/format';
 import type { RowPatchInput } from '@/lib/validation';
 import { DECIMALS, type EditorRow } from './types';
