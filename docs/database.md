@@ -228,8 +228,6 @@ The one exception is `check_rate_limit` (below).
 ### `reorder_rows(p_project_id uuid, p_row_ids uuid[])`
 Rewrites `position` for every row of the project in one transaction. `p_row_ids` is the full new order, and row `p_row_ids[i]` gets `position = i`. It raises an error unless the array contains exactly the project's row ids.
 
-Also used for **duplicate**: insert the copy at the end, then call `reorder_rows` to move it directly below the original.
-
 ### `delete_column(p_column_id uuid)`
 In one transaction it:
 1. removes the key from every row of that project: `update rows set extra = extra - p_column_id::text where project_id = …`
@@ -257,6 +255,16 @@ open "Muuda projekti andmeid" (#105).
 
 Raises `P0002` when the project doesn't exist or belongs to someone else (RLS hides it).
 
+### `duplicate_row(p_row_id uuid, p_new_id uuid default null) returns uuid`
+"Tee koopia" for one row (#113), in one transaction. Returns the copy's id (`p_new_id` when given, so the editor can
+create the id itself).
+1. locks the project's rows, like `reorder_rows`
+2. shifts `position + 1` for every row below the original
+3. inserts the copy at `original.position + 1` with the same values (`extra` included)
+
+Raises `P0002` when the row doesn't exist or belongs to someone else (RLS hides it). On a full project the
+`rows_max_per_project` trigger raises `54000`.
+
 ### `project_clients()`
 The user's distinct clients for the "Klient" filter. Names that differ only in case or surrounding spaces are one
 entry, spelled as in the most recent project. Estonian alphabet order.
@@ -283,6 +291,7 @@ everything by hand: `delete from public.rate_limits where window_start < now() -
 | Add column | Insert into `project_columns` with `position = max + 1`. Rows get the key only when the user types a value |
 | Rename column | Update `project_columns.name`. `rows.extra` is keyed by id, so nothing else changes |
 | Delete column | `delete_column` RPC |
+| Copy row | `duplicate_row` RPC |
 | Copy project | `duplicate_project` RPC |
 | Delete project | Cascades to its rows and columns |
 
