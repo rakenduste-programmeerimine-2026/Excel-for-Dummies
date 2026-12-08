@@ -12,49 +12,59 @@ afterEach(() => vi.restoreAllMocks());
 type Client = ReturnType<typeof fakeSupabase>['client'];
 const tooMany = { ok: false, error: api.tooManyRequests };
 
-// Every mutating action, with valid input, and the bucket it counts against.
-const actions: [string, 'rows' | 'projects', (c: Client) => Promise<unknown>][] = [
-  ['addRow', 'rows', (c) => rows.addRow(c, P1)],
-  ['updateRow', 'rows', (c) => rows.updateRow(c, R(1), { description: 'uus' })],
-  ['duplicateRow', 'rows', (c) => rows.duplicateRow(c, R(1))],
-  ['deleteRow', 'rows', (c) => rows.deleteRow(c, R(1))],
-  ['reorderRows', 'rows', (c) => rows.reorderRows(c, P1, [R(2), R(1), R(3), R(4)])],
-  ['addColumn', 'rows', (c) => columns.addColumn(c, P1, { name: 'Ruum' })],
-  ['renameColumn', 'rows', (c) => columns.renameColumn(c, C1, 'Tuba')],
-  ['deleteColumn', 'rows', (c) => columns.deleteColumn(c, C1)],
-  ['createProject', 'projects', (c) => projects.createProject(c, { name: 'Uus' })],
-  ['updateProject', 'projects', (c) => projects.updateProject(c, P1, { name: 'Uus nimi' })],
-  ['deleteProject', 'projects', (c) => projects.deleteProject(c, P1)],
-  ['duplicateProject', 'projects', (c) => projects.duplicateProject(c, P1)],
-  ['updateProfile', 'projects', (c) => projects.updateProfile(c, { business_name: 'Uus OÜ' })],
+// Project and profile actions, with valid input. They count against the 'projects' bucket.
+const actions: [string, (c: Client) => Promise<unknown>][] = [
+  ['createProject', (c) => projects.createProject(c, { name: 'Uus' })],
+  ['updateProject', (c) => projects.updateProject(c, P1, { name: 'Uus nimi' })],
+  ['deleteProject', (c) => projects.deleteProject(c, P1)],
+  ['duplicateProject', (c) => projects.duplicateProject(c, P1)],
+  ['updateProfile', (c) => projects.updateProfile(c, { business_name: 'Uus OÜ' })],
+];
+
+// Row and column actions (autosave) aren't limited.
+const unlimited: [string, (c: Client) => Promise<unknown>][] = [
+  ['addRow', (c) => rows.addRow(c, P1)],
+  ['updateRow', (c) => rows.updateRow(c, R(1), { description: 'uus' })],
+  ['duplicateRow', (c) => rows.duplicateRow(c, R(1))],
+  ['deleteRow', (c) => rows.deleteRow(c, R(1))],
+  ['reorderRows', (c) => rows.reorderRows(c, P1, [R(2), R(1), R(3), R(4)])],
+  ['addColumn', (c) => columns.addColumn(c, P1, { name: 'Ruum' })],
+  ['renameColumn', (c) => columns.renameColumn(c, C1, 'Tuba')],
+  ['deleteColumn', (c) => columns.deleteColumn(c, C1)],
 ];
 
 describe('rate limit', () => {
-  it.each(actions)('%s over the limit returns the error and writes nothing', async (_name, bucket, run) => {
+  it.each(actions)('%s over the limit returns the error and writes nothing', async (_name, run) => {
     const before = sampleTables();
     const { client, tables, log, rateChecks } = fakeSupabase(sampleTables(), { rateLimited: true });
     expect(await run(client)).toEqual(tooMany);
-    expect(rateChecks).toEqual([bucket]);
+    expect(rateChecks).toEqual(['projects']);
     expect(log.filter((q) => q.op !== 'select')).toEqual([]);
     expect(tables).toEqual(before);
   });
 
-  it.each(actions)('%s within the limit is counted once', async (_name, bucket, run) => {
+  it.each(actions)('%s within the limit is counted once', async (_name, run) => {
     const { client, rateChecks } = fakeSupabase(sampleTables());
     expect(await run(client)).toMatchObject({ ok: true });
-    expect(rateChecks).toEqual([bucket]);
+    expect(rateChecks).toEqual(['projects']);
+  });
+
+  it.each(unlimited)('%s is never counted, even when the limit is reached', async (_name, run) => {
+    const { client, rateChecks } = fakeSupabase(sampleTables(), { rateLimited: true });
+    expect(await run(client)).toMatchObject({ ok: true });
+    expect(rateChecks).toEqual([]);
   });
 
   it('signed out: "log in" wins and nothing is counted', async () => {
     const { client, rateChecks } = fakeSupabase(sampleTables(), { user: null, rateLimited: true });
-    expect(await rows.addRow(client, P1)).toEqual({ ok: false, error: api.notSignedIn });
+    expect(await projects.createProject(client, { name: 'Uus' })).toEqual({ ok: false, error: api.notSignedIn });
     expect(rateChecks).toEqual([]);
   });
 
   it('lets the call through when the limiter itself fails', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { client } = fakeSupabase(sampleTables(), { failOn: 'check_rate_limit' });
-    expect(await withinLimit(client, 'rows')).toBe(true);
+    expect(await withinLimit(client, 'projects')).toBe(true);
     expect(error).toHaveBeenCalled();
   });
 

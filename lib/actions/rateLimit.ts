@@ -2,9 +2,9 @@ import 'server-only';
 import type { Supabase } from '@/lib/queries';
 
 // Calls per user per fixed window, counted in Postgres (check_rate_limit, migration *_rate_limit.sql),
-// because Vercel runs several server instances. rows is high because autosave sends many updateRow calls.
+// because Vercel runs several server instances. Row and column actions (autosave) aren't limited: a user can
+// only change their own rows, and could do that through the Supabase REST API anyway.
 export const LIMITS = {
-  rows: { max: 120, windowSeconds: 60 }, // row and column actions
   projects: { max: 20, windowSeconds: 60 }, // project and profile actions
   export: { max: 20, windowSeconds: 60 },
 } as const;

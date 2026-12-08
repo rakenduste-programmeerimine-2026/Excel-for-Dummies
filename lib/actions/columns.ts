@@ -4,8 +4,7 @@ import { getLang } from '@/lib/lang';
 import { strings } from '@/lib/strings';
 import { idSchema, schemas } from '@/lib/validation';
 import { currentUserId } from './projects';
-import { withinLimit } from './rateLimit';
-import { fail, fromZodError, notSignedIn, ok, saveFailed, tooManyRequests, type ActionResult } from './result';
+import { fail, fromZodError, notSignedIn, ok, saveFailed, type ActionResult } from './result';
 
 // The user's own extra text columns ("Lisa veerg"). They never take part in calculations.
 
@@ -16,7 +15,6 @@ export async function addColumn(supabase: Supabase, projectId: string, input: { 
   const lang = await getLang();
   const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
   if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.invalidId);
   const name = schemas[lang].columnNameSchema.safeParse(input.name);
@@ -53,7 +51,6 @@ export async function renameColumn(supabase: Supabase, columnId: string, newName
   const lang = await getLang();
   const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(columnId).success) return fail(t.columnNotFound);
   const name = schemas[lang].columnNameSchema.safeParse(newName);
   if (!name.success) return fromZodError(name.error);
@@ -69,7 +66,6 @@ export async function deleteColumn(supabase: Supabase, columnId: string): Promis
   const lang = await getLang();
   const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
-  if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(columnId).success) return fail(t.columnNotFound);
 
   try {
