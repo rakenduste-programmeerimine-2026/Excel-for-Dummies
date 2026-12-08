@@ -154,7 +154,7 @@ alter table rows add constraint rows_required_fields check (
 );
 ```
 
-The zod schemas in the server actions enforce the same rules, so the user sees a friendly Estonian message instead of a database error.
+The zod schemas in the server actions enforce the same rules, so the user sees a friendly message in their language instead of a database error.
 
 Fields a type doesn't use may still hold old values, e.g. after the user switches a row from `qty_price` to `fixed`. `lib/calc.ts` ignores them and the export writes only the fields the type uses. Keeping them means switching back restores what the user typed.
 
@@ -250,7 +250,7 @@ open "Muuda projekti andmeid" (#105).
 ### `duplicate_project(p_project_id uuid, p_suffix text) returns uuid`
 "Tee koopia" for a whole project (#105), in one transaction. Returns the new project's id.
 1. inserts a copy of the project with the same `client`, `address` and **the original's `tax_rate`** (not the
-   current default). The name gets `p_suffix` (`" (koopia)"`, from `lib/strings.et.ts`), with the original cut so the
+   current default). The name gets `p_suffix` (`" (koopia)"` or `" (copy)"`, from the UI language's `lib/strings.*.ts`), with the original cut so the
    result stays within 200 characters
 2. copies the `project_columns` with new ids
 3. copies the rows with the same `position`, remapping `extra` keys to the new column ids (keys of no column are dropped)
