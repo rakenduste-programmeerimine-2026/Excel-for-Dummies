@@ -153,11 +153,14 @@ describe('duplicateRow ("Tee koopia")', () => {
     expect(copy.extra).toMatchObject({ [C1]: 'Köök' });
   });
 
-  it('removes the copy again if the reorder fails', async () => {
+  it('makes one duplicate_row call and hides its database errors', async () => {
+    const { client, log } = fakeSupabase(sampleTables());
+    await duplicateRow(client, R(2), { id: NEW });
+    expect(log.filter((q) => q.op !== 'select')).toEqual([expect.objectContaining({ op: 'rpc', table: 'duplicate_row', payload: { p_row_id: R(2), p_new_id: NEW } })]);
     quiet();
-    const { client, tables } = fakeSupabase(sampleTables(), { failOn: 'reorder_rows' });
-    expect(await duplicateRow(client, R(2), { id: NEW })).toMatchObject({ ok: false, error: 'Salvestamine ebaõnnestus. Palun proovi uuesti.' });
-    expect(tables.rows!.some((r) => r.id === NEW)).toBe(false);
+    const failing = fakeSupabase(sampleTables(), { failOn: 'duplicate_row' });
+    expect(await duplicateRow(failing.client, R(2), { id: NEW })).toEqual({ ok: false, error: 'Salvestamine ebaõnnestus. Palun proovi uuesti.' });
+    expect(failing.tables.rows!.some((r) => r.id === NEW)).toBe(false);
   });
 
   it("can't copy someone else's row; bad ids, sessions and errors handled", async () => {

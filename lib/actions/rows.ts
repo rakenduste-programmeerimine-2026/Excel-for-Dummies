@@ -28,12 +28,6 @@ async function nextPosition(supabase: Supabase, projectId: string): Promise<numb
 // 54000 (program_limit_exceeded) = raised by the max-rows trigger (supabase/migrations/*_max_rows.sql).
 const isRowLimit = (error: unknown) => (error as { code?: string } | null)?.code === '54000';
 
-async function orderedRowIds(supabase: Supabase, projectId: string): Promise<string[]> {
-  const { data, error } = await supabase.from('rows').select('id').eq('project_id', projectId).order('position').order('created_at');
-  if (error) throw error;
-  return (data ?? []).map((r) => r.id);
-}
-
 /** Appends an empty "Kindel summa" row. `id` lets the editor create the row id itself (optimistic UI). */
 export async function addRow(supabase: Supabase, projectId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
   const lang = await getLang();
@@ -109,7 +103,7 @@ export async function updateRow(supabase: Supabase, rowId: string, patch: RowPat
   }
 }
 
-/** Copies a row ("Tee koopia") and places the copy directly below the original. */
+/** Copies a row ("Tee koopia") directly below the original, in one transaction (duplicate_row RPC). */
 export async function duplicateRow(supabase: Supabase, rowId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
   const lang = await getLang();
   const t = strings[lang].validation;
@@ -119,38 +113,14 @@ export async function duplicateRow(supabase: Supabase, rowId: string, input: { i
   if (input.id !== undefined && !idSchema.safeParse(input.id).success) return fail(t.invalidId);
 
   try {
-    const { data: original, error: loadError } = await loadRow(supabase, rowId);
+    const { data: copyId, error } = await supabase.rpc('duplicate_row', { p_row_id: rowId, ...(input.id ? { p_new_id: input.id } : {}) });
+    // P0002 (no_data_found): missing, or RLS hides it.
+    if (error?.code === 'P0002') return fail(t.rowNotFound);
+    if (error) throw error;
+    const { data: copy, error: loadError } = await loadRow(supabase, copyId);
     if (loadError) throw loadError;
-    if (!original) return fail(t.rowNotFound);
-
-    const { data: copy, error: insertError } = await supabase
-      .from('rows')
-      .insert({
-        ...(input.id ? { id: input.id } : {}),
-        project_id: original.project_id,
-        position: await nextPosition(supabase, original.project_id),
-        date: original.date,
-        description: original.description,
-        calc_type: original.calc_type,
-        quantity: original.quantity,
-        unit: original.unit,
-        unit_price: original.unit_price,
-        percent: original.percent,
-        extra: original.extra,
-      })
-      .select(ROW_COLUMNS)
-      .single();
-    if (insertError) throw insertError;
-
-    // The copy was inserted at the end; move it right below the original.
-    const ids = (await orderedRowIds(supabase, original.project_id)).filter((id) => id !== copy.id);
-    ids.splice(ids.indexOf(original.id) + 1, 0, copy.id);
-    const { error: reorderError } = await supabase.rpc('reorder_rows', { p_project_id: original.project_id, p_row_ids: ids });
-    if (reorderError) {
-      await supabase.from('rows').delete().eq('id', copy.id); // don't leave a stray copy at the end
-      throw reorderError;
-    }
-    return ok({ ...toRowData(copy), position: ids.indexOf(copy.id) + 1 });
+    if (!copy) throw new Error(`duplicateRow: copy ${copyId} not found`);
+    return ok(toRowData(copy));
   } catch (error) {
     if (isRowLimit(error)) return fail(t.tooManyRows(MAX_ROWS));
     return saveFailed('duplicateRow', error);
