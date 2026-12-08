@@ -163,6 +163,7 @@ tests/
 docs/
   database.md                 schema, RLS, triggers, RPCs
   backend/design.md           backend module map and calculation rules
+  backend/rate-limiting.md    rate limits: why, buckets, cleanup, known limitation
 ```
 
 ## Contributing
