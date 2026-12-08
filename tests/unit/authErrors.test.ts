@@ -15,15 +15,15 @@ describe('authErrorMessage', () => {
     ['over_request_rate_limit', t.rateLimit],
     ['over_email_send_rate_limit', t.rateLimit],
   ])('maps %s to Estonian text', (code, expected) => {
-    expect(authErrorMessage({ code, name: 'AuthApiError' })).toBe(expected);
+    expect(authErrorMessage({ code, name: 'AuthApiError' }, t)).toBe(expected);
   });
 
   it('reports a network failure', () => {
-    expect(authErrorMessage({ name: 'AuthRetryableFetchError' })).toBe(t.network);
+    expect(authErrorMessage({ name: 'AuthRetryableFetchError' }, t)).toBe(t.network);
   });
 
   it('never shows an unknown English message', () => {
-    expect(authErrorMessage({ code: 'something_new', name: 'AuthApiError' })).toBe(t.unknown);
-    expect(authErrorMessage({})).toBe(t.unknown);
+    expect(authErrorMessage({ code: 'something_new', name: 'AuthApiError' }, t)).toBe(t.unknown);
+    expect(authErrorMessage({}, t)).toBe(t.unknown);
   });
 });

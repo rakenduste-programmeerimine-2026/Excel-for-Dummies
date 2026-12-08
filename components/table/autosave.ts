@@ -1,7 +1,6 @@
 import type { ActionResult } from '@/lib/actions/result';
 import type { RowData } from '@/lib/actions/rows';
 import { parseDecimal } from '@/lib/format';
-import { validation } from '@/lib/strings.et';
 import type { RowPatchInput } from '@/lib/validation';
 import { DECIMALS, type EditorRow } from './types';
 
@@ -50,6 +49,7 @@ export class Autosaver {
     private projectId: string,
     private actions: RowActions,
     private onStatus: (status: SaveStatus) => void,
+    private saveFailedText: string, // shown when the request itself fails
     private delayMs = 600,
   ) {}
 
@@ -115,7 +115,7 @@ export class Autosaver {
         const result = await save();
         this.error = result.ok ? null : result.error;
       } catch {
-        this.error = validation.saveFailed; // network error or the server action threw
+        this.error = this.saveFailedText; // network error or the server action threw
       } finally {
         this.running--;
         this.report();

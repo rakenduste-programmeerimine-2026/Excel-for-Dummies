@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { signOut } from '@/app/(auth)/actions';
-import { ui } from '@/lib/strings.et';
+import { useStrings } from '@/components/LangProvider';
 import styles from '@/app/layout.module.css';
 
 function SubmitButton() {
+  const { ui } = useStrings();
   const { pending } = useFormStatus();
   return (
     <button type="submit" className={styles.menuItem} disabled={pending}>
@@ -19,6 +20,7 @@ function SubmitButton() {
 }
 
 export function LogoutButton() {
+  const { ui } = useStrings();
   const router = useRouter();
   const [error, setError] = useState('');
 

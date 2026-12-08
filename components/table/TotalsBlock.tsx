@@ -1,9 +1,7 @@
+import { useStrings } from '@/components/LangProvider';
 import { isSubtotalNegative, type ProjectTotals } from '@/lib/calc';
 import { formatEur } from '@/lib/format';
-import { ui } from '@/lib/strings.et';
 import styles from './TableEditor.module.css';
-
-const labels = ui.table.totals;
 
 type Props = {
   totals: ProjectTotals;
@@ -11,6 +9,8 @@ type Props = {
 };
 
 export function TotalsBlock({ totals, taxRate }: Props) {
+  const { ui } = useStrings();
+  const labels = ui.table.totals;
   return (
     <div className={styles.totals}>
       {isSubtotalNegative(totals) && (

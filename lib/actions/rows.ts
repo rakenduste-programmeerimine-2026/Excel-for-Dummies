@@ -1,16 +1,9 @@
 import 'server-only';
 import { MAX_ROWS } from '@/lib/limits';
 import { ROW_COLUMNS, toRowData, type RowData, type Supabase } from '@/lib/queries';
-import { validation as t } from '@/lib/strings.et';
-import {
-  calcTypeDefaults,
-  definedOnly,
-  idSchema,
-  requiredFieldErrors,
-  rowOrderSchema,
-  rowPatchSchema,
-  type RowPatchInput,
-} from '@/lib/validation';
+import { getLang } from '@/lib/lang';
+import { strings } from '@/lib/strings';
+import { calcTypeDefaults, definedOnly, idSchema, rowOrderSchema, schemas, type RowPatchInput } from '@/lib/validation';
 import { currentUserId } from './projects';
 import { withinLimit } from './rateLimit';
 import { fail, fromZodError, notSignedIn, ok, saveFailed, tooManyRequests, type ActionResult } from './result';
@@ -43,6 +36,8 @@ async function orderedRowIds(supabase: Supabase, projectId: string): Promise<str
 
 /** Appends an empty "Kindel summa" row. `id` lets the editor create the row id itself (optimistic UI). */
 export async function addRow(supabase: Supabase, projectId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
   if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);
@@ -79,10 +74,12 @@ export async function addRow(supabase: Supabase, projectId: string, input: { id?
  * row and checked as a whole, with the same per-calc-type rules as the database.
  */
 export async function updateRow(supabase: Supabase, rowId: string, patch: RowPatchInput): Promise<ActionResult<RowData>> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
   if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(rowId).success) return fail(t.rowNotFound);
-  const parsed = rowPatchSchema.safeParse(patch);
+  const parsed = schemas[lang].rowPatchSchema.safeParse(patch);
   if (!parsed.success) return fromZodError(parsed.error);
   const changes = definedOnly(parsed.data);
 
@@ -95,7 +92,7 @@ export async function updateRow(supabase: Supabase, rowId: string, patch: RowPat
     const stored = toRowData(current);
     const merged = { ...stored, ...changes };
     const defaults = changes.calc_type && changes.calc_type !== stored.calc_type ? calcTypeDefaults(merged) : {};
-    const errors = requiredFieldErrors({ ...merged, ...defaults });
+    const errors = schemas[lang].requiredFieldErrors({ ...merged, ...defaults });
     const firstError = Object.values(errors)[0];
     if (firstError) return fail(firstError, errors);
 
@@ -114,6 +111,8 @@ export async function updateRow(supabase: Supabase, rowId: string, patch: RowPat
 
 /** Copies a row ("Tee koopia") and places the copy directly below the original. */
 export async function duplicateRow(supabase: Supabase, rowId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
   if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(rowId).success) return fail(t.rowNotFound);
@@ -159,6 +158,8 @@ export async function duplicateRow(supabase: Supabase, rowId: string, input: { i
 }
 
 export async function deleteRow(supabase: Supabase, rowId: string): Promise<ActionResult<{ project_id: string }>> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
   if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(rowId).success) return fail(t.rowNotFound);
@@ -175,6 +176,8 @@ export async function deleteRow(supabase: Supabase, rowId: string): Promise<Acti
  * shows it after "Liiguta üles/alla". The database RPC rewrites positions in one transaction.
  */
 export async function reorderRows(supabase: Supabase, projectId: string, rowIds: string[]): Promise<ActionResult> {
+  const lang = await getLang();
+  const t = strings[lang].validation;
   if (!(await currentUserId(supabase))) return notSignedIn();
   if (!(await withinLimit(supabase, 'rows'))) return tooManyRequests();
   if (!idSchema.safeParse(projectId).success) return fail(t.projectNotFound);

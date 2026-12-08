@@ -1,8 +1,11 @@
 import type { Metadata } from 'next';
-import { ui } from '@/lib/strings.et';
+import { getStrings } from '@/lib/lang';
 import { LoginForm } from './LoginForm';
 
-export const metadata: Metadata = { title: `${ui.auth.login} · ${ui.appName}` };
+export async function generateMetadata(): Promise<Metadata> {
+  const { ui } = await getStrings();
+  return { title: `${ui.auth.login} · ${ui.appName}` };
+}
 
 export default function LoginPage() {
   return <LoginForm />;

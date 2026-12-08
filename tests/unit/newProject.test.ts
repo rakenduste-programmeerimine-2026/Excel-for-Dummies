@@ -12,18 +12,22 @@ describe('readNewProjectForm', () => {
   const base = { name: 'Õie tänav 5', client: 'Mari', address: 'Tartu' };
 
   it('needs no tax rate update when the default is kept', () => {
-    expect(readNewProjectForm(form({ ...base, tax_rate: '24' }), 24)).toEqual({ ok: true, input: base, taxRate: null });
+    expect(readNewProjectForm(form({ ...base, tax_rate: '24' }), 24, 'et')).toEqual({ ok: true, input: base, taxRate: null });
   });
 
   it('returns a changed rate, accepting a decimal comma', () => {
-    expect(readNewProjectForm(form({ ...base, tax_rate: '22,5' }), 24)).toMatchObject({ ok: true, taxRate: 22.5 });
+    expect(readNewProjectForm(form({ ...base, tax_rate: '22,5' }), 24, 'et')).toMatchObject({ ok: true, taxRate: 22.5 });
   });
 
   it('rejects an empty, out-of-range or non-numeric rate before anything is created', () => {
     for (const tax_rate of ['', '101', '-1', 'abc']) {
-      expect(readNewProjectForm(form({ ...base, tax_rate }), 24)).toMatchObject({ ok: false });
+      expect(readNewProjectForm(form({ ...base, tax_rate }), 24, 'et')).toMatchObject({ ok: false });
     }
-    expect(readNewProjectForm(form({ ...base, tax_rate: '101' }), 24)).toEqual({ ok: false, error: validation.taxRateRange });
+    expect(readNewProjectForm(form({ ...base, tax_rate: '101' }), 24, 'et')).toEqual({ ok: false, error: validation.taxRateRange });
+  });
+
+  it('gives the message in the chosen language', () => {
+    expect(readNewProjectForm(form({ ...base, tax_rate: '' }), 24, 'en')).toEqual({ ok: false, error: 'The VAT rate must be between 0 and 100 %.' });
   });
 });
 

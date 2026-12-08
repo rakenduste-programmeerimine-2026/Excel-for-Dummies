@@ -37,7 +37,7 @@ function setup() {
     reorderRows: vi.fn(log('reorder', () => ({ ok: true, data: null }))),
   } satisfies RowActions;
   const statuses: SaveStatus[] = [];
-  const saver = new Autosaver('p', actions, (s) => statuses.push(s), 600);
+  const saver = new Autosaver('p', actions, (s) => statuses.push(s), validation.saveFailed, 600);
   const settle = async () => {
     await vi.runAllTimersAsync();
   };

@@ -1,5 +1,6 @@
 'use client';
 
+// shortcut: always Estonian, because this page replaces the root layout and its LangProvider; read the lang cookie if it matters.
 import { ui } from '@/lib/strings.et';
 import './globals.css';
 import layout from './layout.module.css';

@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { ui } from '@/lib/strings.et';
+import { getStrings } from '@/lib/lang';
 import styles from './BackLink.module.css';
 
 /** "Tagasi" button at the top of the project and settings pages. */
-export function BackLink() {
+export async function BackLink() {
+  const { ui } = await getStrings();
   return (
     <Link href="/projects" className={styles.back}>
       {ui.backToProjects}
