@@ -3,6 +3,7 @@
 import * as columns from '@/lib/actions/columns';
 import * as rows from '@/lib/actions/rows';
 import type { ActionResult } from '@/lib/actions/result';
+import type { RowData } from '@/lib/queries';
 import { createClient } from '@/lib/supabase/server';
 import type { RowPatchInput } from '@/lib/validation';
 
@@ -10,15 +11,15 @@ import type { RowPatchInput } from '@/lib/validation';
 // don't revalidate the page (that would reset the editor after every autosave);
 // the page loads fresh data on the next visit because it is rendered per request.
 
-export async function addRow(projectId: string, input: { id?: string } = {}): Promise<ActionResult<rows.RowData>> {
+export async function addRow(projectId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
   return rows.addRow(await createClient(), projectId, input);
 }
 
-export async function updateRow(rowId: string, patch: RowPatchInput): Promise<ActionResult<rows.RowData>> {
+export async function updateRow(rowId: string, patch: RowPatchInput): Promise<ActionResult<RowData>> {
   return rows.updateRow(await createClient(), rowId, patch);
 }
 
-export async function duplicateRow(rowId: string, input: { id?: string } = {}): Promise<ActionResult<rows.RowData>> {
+export async function duplicateRow(rowId: string, input: { id?: string } = {}): Promise<ActionResult<RowData>> {
   return rows.duplicateRow(await createClient(), rowId, input);
 }
 

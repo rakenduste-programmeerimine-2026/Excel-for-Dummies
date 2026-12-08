@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Supabase } from '@/lib/queries';
-import { getLang } from '@/lib/lang';
+import { getLang, getStrings } from '@/lib/lang';
 import { strings, type Strings } from '@/lib/strings';
 import { schemas, type AuthInput } from '@/lib/validation';
 import { fail, fromZodError, ok, type ActionResult } from './result';
@@ -35,11 +35,10 @@ export function authErrorMessage(error: AuthErrorLike, t: Strings['auth'] = stri
   }
 }
 
-async function authFailed(context: string, error: AuthErrorLike): Promise<ActionResult<never>> {
-  const t = strings[await getLang()].auth;
-  const message = authErrorMessage(error, t);
+function authFailed(t: Strings, context: string, error: AuthErrorLike): ActionResult<never> {
+  const message = authErrorMessage(error, t.auth);
   // Expected user mistakes (wrong password …) aren't server errors; log only the unexpected ones.
-  if (message === t.failed) console.error(`Auth failed: ${context}`, error);
+  if (message === t.auth.failed) console.error(`Auth failed: ${context}`, error);
   return fail(message);
 }
 
@@ -49,28 +48,31 @@ async function authFailed(context: string, error: AuthErrorLike): Promise<Action
  */
 export async function signUp(supabase: Supabase, input: AuthInput, emailRedirectTo: string): Promise<ActionResult<{ needsConfirmation: boolean }>> {
   const lang = await getLang();
+  const t = strings[lang];
   const parsed = schemas[lang].signUpSchema.safeParse(input);
-  if (!parsed.success) return fromZodError(parsed.error);
+  if (!parsed.success) return fromZodError(t, parsed.error);
 
   const { data, error } = await supabase.auth.signUp({ ...parsed.data, options: { emailRedirectTo } });
-  if (error) return authFailed('signUp', error);
+  if (error) return authFailed(t, 'signUp', error);
   // When confirmation is on, Supabase doesn't reveal that an email is taken: it returns a user
   // without identities instead of an error.
-  if (data.user && data.user.identities?.length === 0) return fail(strings[lang].auth.emailExists);
+  if (data.user && data.user.identities?.length === 0) return fail(t.auth.emailExists);
   return ok({ needsConfirmation: !data.session });
 }
 
 export async function signIn(supabase: Supabase, input: AuthInput): Promise<ActionResult> {
-  const parsed = schemas[await getLang()].signInSchema.safeParse(input);
-  if (!parsed.success) return fromZodError(parsed.error);
+  const lang = await getLang();
+  const t = strings[lang];
+  const parsed = schemas[lang].signInSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(t, parsed.error);
 
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return authFailed('signIn', error);
+  if (error) return authFailed(t, 'signIn', error);
   return ok(null);
 }
 
 export async function signOut(supabase: Supabase): Promise<ActionResult> {
   const { error } = await supabase.auth.signOut();
-  if (error) return authFailed('signOut', error);
+  if (error) return authFailed(await getStrings(), 'signOut', error);
   return ok(null);
 }

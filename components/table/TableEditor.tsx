@@ -12,14 +12,8 @@ import { TotalsBlock } from './TotalsBlock';
 import type { EditorRow } from './types';
 import styles from './TableEditor.module.css';
 
-// crypto.randomUUID only exists in secure contexts (https, localhost), not when testing a phone over the LAN.
-// The fallback still builds a v4 UUID, because the server actions only accept UUIDs as row ids.
-const newId = () =>
-  typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
-        (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0]! & (15 >> (Number(c) / 4)))).toString(16),
-      );
+// Needs a secure context (https or localhost): to test on a phone over the LAN, run `next dev --experimental-https`.
+const newId = () => crypto.randomUUID();
 
 type Props = {
   projectId: string;

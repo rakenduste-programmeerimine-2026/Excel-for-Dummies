@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Autosaver, toRowPatch, type RowActions, type SaveStatus } from '@/components/table/autosave';
 import type { ActionResult } from '@/lib/actions/result';
-import type { RowData } from '@/lib/actions/rows';
+import type { RowData } from '@/lib/queries';
 import { validation } from '@/lib/strings.et';
 
 const rowData = (patch: Partial<RowData> = {}): RowData => ({
