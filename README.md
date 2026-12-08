@@ -131,7 +131,7 @@ The UI changes data through Next.js server actions. Each one validates its input
 
 The logic lives in `lib/actions/`, so it can be unit tested with a fake Supabase client.
 
-**Rate limits** (`lib/actions/rateLimit.ts`, counted per user in Postgres by `check_rate_limit`): row and column actions 120 a minute, project and profile actions 20 a minute. Over the limit an action returns `{ ok: false, error: "Liiga palju päringuid. Oota hetk ja proovi uuesti." }` and changes nothing. The auth actions rely on Supabase Auth's own limits. If the check itself fails, the action goes ahead (saving work matters more).
+**Rate limits** (`lib/actions/rateLimit.ts`, counted per user in Postgres by `check_rate_limit`): project and profile actions 20 a minute, downloads 20 a minute. Row and column actions (autosave) aren't limited: a user can only change their own rows. Over the limit an action returns `{ ok: false, error: "Liiga palju päringuid. Oota hetk ja proovi uuesti." }` and changes nothing. The auth actions rely on Supabase Auth's own limits. If the check itself fails, the action goes ahead (saving work matters more).
 
 ## Project structure
 

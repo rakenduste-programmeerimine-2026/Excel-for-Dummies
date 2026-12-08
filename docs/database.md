@@ -115,7 +115,7 @@ reads or writes it. Clients have no access at all (RLS on, no policies, no grant
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | `user_id` | `uuid` | no | | References `auth.users` **on delete cascade** |
-| `bucket` | `text` | no | | `rows`, `projects` or `export` (limits live in `lib/actions/rateLimit.ts`) |
+| `bucket` | `text` | no | | `projects` or `export` (limits live in `lib/actions/rateLimit.ts`) |
 | `window_start` | `timestamptz` | no | | Start of the fixed window |
 | `count` | `int` | no | | Calls in this window |
 
