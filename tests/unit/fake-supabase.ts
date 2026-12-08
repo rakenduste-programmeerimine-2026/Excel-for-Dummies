@@ -174,6 +174,18 @@ export function fakeSupabase(tables: Tables, options: FakeOptions = {}) {
       }
       return Promise.resolve({ data: null, error: null });
     }
+    if (name === 'duplicate_row') {
+      // Same behaviour and errcodes as the real function (supabase/migrations/*_duplicate_row.sql).
+      const original = (tables.rows ?? []).find((r) => r.id === args.p_row_id && visible('rows', r));
+      if (!original) return Promise.resolve({ data: null, error: { message: 'duplicate_row: row not found', code: 'P0002' } });
+      const siblings = tables.rows!.filter((r) => r.project_id === original.project_id);
+      if (siblings.length >= 50) return Promise.resolve({ data: null, error: { message: 'project already has 50 rows', code: '54000' } });
+      for (const r of siblings) if ((r.position as number) > (original.position as number)) r.position = (r.position as number) + 1;
+      const newId = (args.p_new_id as string | undefined) ?? randomUUID();
+      const extra = original.extra && typeof original.extra === 'object' ? { ...(original.extra as Row) } : original.extra;
+      tables.rows!.push({ ...original, id: newId, position: (original.position as number) + 1, extra, created_at: String(clock++) });
+      return Promise.resolve({ data: newId, error: null });
+    }
     if (name === 'duplicate_project') {
       // Same behaviour and errcode as the real function (supabase/migrations/*_duplicate_project.sql).
       const project = (tables.projects ?? []).find((p) => p.id === args.p_project_id && visible('projects', p));
