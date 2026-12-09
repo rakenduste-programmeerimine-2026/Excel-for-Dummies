@@ -2,7 +2,7 @@ import type { ActionResult } from '@/lib/actions/result';
 import type { RowData } from '@/lib/queries';
 import { parseDecimal } from '@/lib/format';
 import type { RowPatchInput } from '@/lib/validation';
-import { DECIMALS, type EditorRow } from './types';
+import { DECIMALS, withoutColumn, type EditorRow } from './types';
 
 /** The row server actions (app/projects/[id]/actions.ts); passed in so tests can fake them. */
 export type RowActions = {
@@ -11,6 +11,9 @@ export type RowActions = {
   duplicateRow: (rowId: string, input: { id: string }) => Promise<ActionResult<RowData>>;
   deleteRow: (rowId: string) => Promise<ActionResult<unknown>>;
   reorderRows: (projectId: string, rowIds: string[]) => Promise<ActionResult<unknown>>;
+  addColumn: (projectId: string, input: { name: string; id: string }) => Promise<ActionResult<unknown>>;
+  renameColumn: (columnId: string, name: string) => Promise<ActionResult<unknown>>;
+  deleteColumn: (columnId: string) => Promise<ActionResult<unknown>>;
 };
 
 export type SaveStatus = { state: 'idle' } | { state: 'saving' } | { state: 'saved' } | { state: 'error'; message: string };
@@ -27,6 +30,7 @@ export function toRowPatch(patch: Patch): RowPatchInput {
   if (patch.description !== undefined) out.description = patch.description;
   if (patch.calc_type !== undefined) out.calc_type = patch.calc_type;
   if (patch.unit !== undefined) out.unit = patch.unit;
+  if (patch.extra !== undefined) out.extra = patch.extra; // the row's whole extra-column text, it replaces the stored one
   for (const field of ['quantity', 'unit_price', 'percent'] as const) {
     const value = patch[field];
     if (value !== undefined && parseDecimal(value, DECIMALS[field]) !== 'invalid') out[field] = value.trim() === '' ? 0 : value;
@@ -77,6 +81,28 @@ export class Autosaver {
 
   reorder(rowIds: string[]) {
     this.run(() => this.actions.reorderRows(this.projectId, rowIds));
+  }
+
+  addColumn(id: string, name: string) {
+    this.run(() => this.actions.addColumn(this.projectId, { id, name }));
+  }
+
+  renameColumn(id: string, name: string) {
+    this.run(() => this.actions.renameColumn(id, name));
+  }
+
+  /**
+   * The server removes the column's text from every row. A row edit still waiting to be sent
+   * carries the row's whole extra text, so drop the column from it first: otherwise that edit
+   * would put the deleted column's text back.
+   */
+  deleteColumn(id: string) {
+    for (const entry of this.pending.values()) {
+      if (entry.patch.extra && id in entry.patch.extra) {
+        entry.patch = { ...entry.patch, extra: withoutColumn(entry.patch.extra, id) };
+      }
+    }
+    this.run(() => this.actions.deleteColumn(id));
   }
 
   /** Sends every waiting edit now (leaving the page). */

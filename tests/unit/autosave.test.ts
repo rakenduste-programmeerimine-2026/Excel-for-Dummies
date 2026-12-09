@@ -35,6 +35,9 @@ function setup() {
     duplicateRow: vi.fn(log('duplicate', () => okRow())),
     deleteRow: vi.fn(log('delete', () => ({ ok: true, data: null }))),
     reorderRows: vi.fn(log('reorder', () => ({ ok: true, data: null }))),
+    addColumn: vi.fn(log('addColumn', () => ({ ok: true, data: null }))),
+    renameColumn: vi.fn(log('renameColumn', () => ({ ok: true, data: null }))),
+    deleteColumn: vi.fn(log('deleteColumn', () => ({ ok: true, data: null }))),
   } satisfies RowActions;
   const statuses: SaveStatus[] = [];
   const saver = new Autosaver('p', actions, (s) => statuses.push(s), validation.saveFailed, 600);
@@ -56,6 +59,11 @@ describe('toRowPatch', () => {
       unit_price: 0,
       percent: 0,
     });
+  });
+
+  it("sends the row's whole extra-column text", () => {
+    expect(toRowPatch({ extra: { c1: 'Köök', c2: '' } })).toEqual({ extra: { c1: 'Köök', c2: '' } });
+    expect(toRowPatch({ description: 'x' })).not.toHaveProperty('extra');
   });
 
   it('leaves out numbers the user left invalid', () => {
@@ -141,5 +149,38 @@ describe('Autosaver', () => {
     saver.flushAll();
     await vi.advanceTimersByTimeAsync(0);
     expect(actions.updateRow).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves extra-column text with the row, debounced like other edits', async () => {
+    const { saver, calls, settle } = setup();
+    saver.update('a', { extra: { c1: 'K' } });
+    saver.update('a', { extra: { c1: 'Köök' } });
+    await settle();
+    expect(calls).toEqual(['update ["a",{"extra":{"c1":"Köök"}}]']);
+  });
+
+  it('adds and renames columns right away, in order with the other saves', async () => {
+    const { saver, calls, settle } = setup();
+    saver.add('a');
+    saver.addColumn('c1', 'Ruum');
+    saver.renameColumn('c1', 'Tuba');
+    await settle();
+    expect(calls).toEqual(['add ["p",{"id":"a"}]', 'addColumn ["p",{"id":"c1","name":"Ruum"}]', 'renameColumn ["c1","Tuba"]']);
+  });
+
+  it("deleting a column drops its text from a row edit that is still waiting, so it can't come back", async () => {
+    const { saver, calls, settle } = setup();
+    saver.update('a', { description: 'Värv', extra: { c1: 'Köök', c2: 'Bauhof' } });
+    saver.deleteColumn('c1');
+    await settle();
+    expect(calls).toEqual(['deleteColumn ["c1"]', 'update ["a",{"description":"Värv","extra":{"c2":"Bauhof"}}]']);
+  });
+
+  it('a failed column save shows its error', async () => {
+    const { saver, actions, settle, last } = setup();
+    actions.addColumn.mockResolvedValueOnce({ ok: false, error: 'Sisesta veeru nimi.' });
+    saver.addColumn('c1', ' ');
+    await settle();
+    expect(last()).toEqual({ state: 'error', message: 'Sisesta veeru nimi.' });
   });
 });

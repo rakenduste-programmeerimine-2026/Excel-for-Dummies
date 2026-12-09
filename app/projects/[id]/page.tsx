@@ -5,10 +5,9 @@ import { ProjectMenu } from '@/app/projects/ProjectMenu';
 import { TableEditor } from '@/components/table/TableEditor';
 import { toEditorRow } from '@/components/table/rowsReducer';
 import { currentUserId } from '@/lib/actions/projects';
-import { toNumber, toRowData } from '@/lib/queries';
+import { getProjectForEditor } from '@/lib/queries';
 import { getStrings } from '@/lib/lang';
 import { createClient } from '@/lib/supabase/server';
-import { idSchema } from '@/lib/validation';
 // shortcut: out of alphabetical order to avoid a merge conflict with fe/57; sort after both merge
 import { BackLink } from '@/components/BackLink';
 import styles from './page.module.css';
@@ -18,26 +17,15 @@ type Params = { params: Promise<{ id: string }> };
 // cache(): the page and its <title> share one load per request.
 // Runs as the signed-in user, so RLS returns null for someone else's project.
 const loadProject = cache(async (id: string) => {
-  if (!idSchema.safeParse(id).success) return null;
-  const supabase = await createClient();
-  const { data: project, error } = await supabase.from('projects').select('name, client, address, tax_rate').eq('id', id).maybeSingle();
-  if (error) throw new Error(`Loading project failed: ${error.message}`);
-  if (!project) return null;
-
-  const { data: rows, error: rowsError } = await supabase
-    .from('rows')
-    .select('*')
-    .eq('project_id', id)
-    .order('position')
-    .order('created_at');
-  if (rowsError) throw new Error(`Loading rows failed: ${rowsError.message}`);
-
+  const data = await getProjectForEditor(await createClient(), id); // null for a malformed or hidden id
+  if (!data) return null;
   return {
-    name: project.name,
-    client: project.client,
-    address: project.address,
-    taxRate: toNumber(project.tax_rate) ?? 0,
-    rows: rows.map((row) => toEditorRow(toRowData(row))),
+    name: data.project.name,
+    client: data.project.client,
+    address: data.project.address,
+    taxRate: data.project.tax_rate,
+    columns: data.columns.map(({ id: columnId, name }) => ({ id: columnId, name })),
+    rows: data.rows.map(toEditorRow),
   };
 });
 
@@ -74,7 +62,7 @@ export default async function ProjectPage({ params }: Params) {
           />
         </div>
       </div>
-      <TableEditor projectId={id} initialRows={project.rows} taxRate={project.taxRate} />
+      <TableEditor projectId={id} initialRows={project.rows} initialColumns={project.columns} taxRate={project.taxRate} />
     </>
   );
 }

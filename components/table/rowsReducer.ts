@@ -1,7 +1,7 @@
 import type { RowData } from '@/lib/queries';
 import type { RowInput } from '@/lib/calc';
 import { parseDecimal } from '@/lib/format';
-import { DECIMALS, type EditorRow } from './types';
+import { DECIMALS, withoutColumn, type EditorRow } from './types';
 
 // Each action maps 1:1 to a server action (see autosave.ts).
 export type RowsAction =
@@ -9,7 +9,8 @@ export type RowsAction =
   | { type: 'update'; id: string; patch: Partial<Omit<EditorRow, 'id'>> }
   | { type: 'duplicate'; id: string; newId: string }
   | { type: 'delete'; id: string }
-  | { type: 'move'; id: string; to: number }; // to = the row's new index (↑/↓ buttons or drag and drop)
+  | { type: 'move'; id: string; to: number } // to = the row's new index (↑/↓ buttons or drag and drop)
+  | { type: 'dropColumn'; columnId: string }; // an extra column was deleted: its text goes from every row
 
 export function emptyRow(id: string): EditorRow {
   return {
@@ -46,6 +47,12 @@ export function rowsReducer(rows: EditorRow[], action: RowsAction): EditorRow[] 
       next.splice(to, 0, ...next.splice(from, 1));
       return next;
     }
+    case 'dropColumn':
+      if (!rows.some((row) => action.columnId in row.extra)) return rows;
+      return rows.map((row) => {
+        if (!(action.columnId in row.extra)) return row;
+        return { ...row, extra: withoutColumn(row.extra, action.columnId) };
+      });
   }
 }
 
