@@ -123,3 +123,24 @@ describe('toEditorRow', () => {
     expect(toRowInput(toEditorRow(base))).toEqual({ calc_type: 'qty_price', quantity: 2.5, unit_price: 4.5, percent: null });
   });
 });
+
+describe("rowsReducer: 'dropColumn'", () => {
+  const withExtra = (id: string, extra: Record<string, string>) => ({ ...emptyRow(id), extra });
+
+  it("removes the deleted column's text from every row and keeps the rest", () => {
+    const rows = [withExtra('a', { c1: 'Köök', c2: 'Bauhof' }), withExtra('b', { c2: 'Espak' }), withExtra('c', {})];
+    expect(rowsReducer(rows, { type: 'dropColumn', columnId: 'c1' }).map((r) => r.extra)).toEqual([{ c2: 'Bauhof' }, { c2: 'Espak' }, {}]);
+  });
+
+  it('keeps the same rows (and array) when no row has that column', () => {
+    const rows = [withExtra('a', { c2: 'x' }), withExtra('b', {})];
+    const next = rowsReducer(rows, { type: 'dropColumn', columnId: 'c1' });
+    expect(next).toBe(rows);
+  });
+
+  it("leaves untouched rows as the same objects (React doesn't re-render them)", () => {
+    const untouched = withExtra('b', { c2: 'x' });
+    const next = rowsReducer([withExtra('a', { c1: 'y' }), untouched], { type: 'dropColumn', columnId: 'c1' });
+    expect(next[1]).toBe(untouched);
+  });
+});

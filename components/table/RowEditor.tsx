@@ -8,7 +8,7 @@ import type { CalcType } from '@/lib/calc';
 import { formatEur, parseDecimal } from '@/lib/format';
 import { useStrings } from '@/components/LangProvider';
 import type { RowsAction } from './rowsReducer';
-import { DECIMALS, type EditorRow } from './types';
+import { DECIMALS, withoutColumn, type EditorColumn, type EditorRow } from './types';
 import styles from './TableEditor.module.css';
 
 /** Field name shown above an input in the phone card layout (where there are no column headers).
@@ -22,6 +22,8 @@ const calcTypes: CalcType[] = ['fixed', 'qty_price', 'percent'];
 
 type Props = {
   row: EditorRow;
+  /** The user's own text columns, shown between Kirjeldus and Arvutus. */
+  columns: EditorColumn[];
   no: number;
   lineTotal: number;
   isFirst: boolean;
@@ -34,7 +36,7 @@ type Props = {
   drop?: 'above' | 'below';
 };
 
-export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDuplicate, showQuantity, drop }: Props) {
+export function RowEditor({ row, columns, no, lineTotal, isFirst, isLast, dispatch, onDuplicate, showQuantity, drop }: Props) {
   const t = useStrings().ui.table;
   const label = (field: string) => `${field}, ${t.rowLabel(no)}`;
   const update = (patch: Partial<Omit<EditorRow, 'id'>>) => dispatch({ type: 'update', id: row.id, patch });
@@ -93,10 +95,26 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
           aria-label={label(t.columns.description)}
         />
       </td>
+      {columns.map((column) => (
+        <td key={column.id} className={styles.cellExtra}>
+          <CardLabel>{column.name}</CardLabel>
+          <input
+            className={`${styles.input} ${styles.extraInput}`}
+            value={row.extra[column.id] ?? ''}
+            maxLength={500}
+            onChange={(e) => {
+              // The whole extra text of the row is saved at once; an emptied cell is removed.
+              const others = withoutColumn(row.extra, column.id);
+              update({ extra: e.target.value === '' ? others : { ...others, [column.id]: e.target.value } });
+            }}
+            aria-label={label(column.name)}
+          />
+        </td>
+      ))}
       <td>
         <CardLabel>{t.columns.calcType}</CardLabel>
         <select
-          className={styles.input}
+          className={`${styles.input} ${styles.calcType}`}
           value={row.calc_type}
           onChange={(e) => update({ calc_type: e.target.value as CalcType })}
           aria-label={label(t.columns.calcType)}
