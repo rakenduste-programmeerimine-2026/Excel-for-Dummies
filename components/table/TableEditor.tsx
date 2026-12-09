@@ -182,6 +182,7 @@ export function TableEditor({ projectId, initialRows, initialColumns, taxRate }:
             <thead>
               <tr>
                 <th scope="col" className={styles.no}>{t.columns.no}</th>
+                <th scope="col">{t.columns.date}</th>
                 <th scope="col">{t.columns.description}</th>
                 {columns.map((column) => (
                   <th key={column.id} scope="col" className={styles.extraHeader}>

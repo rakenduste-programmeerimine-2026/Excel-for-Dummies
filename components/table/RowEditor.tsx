@@ -5,7 +5,7 @@ import { useId, useLayoutEffect, useRef, useState, type Dispatch } from 'react';
 import { flushSync } from 'react-dom';
 import { ActionMenu } from '@/components/ActionMenu';
 import type { CalcType } from '@/lib/calc';
-import { formatEur, parseDecimal } from '@/lib/format';
+import { formatEur, parseDate, parseDecimal } from '@/lib/format';
 import { useStrings } from '@/components/LangProvider';
 import type { RowsAction } from './rowsReducer';
 import { DECIMALS, withoutColumn, type EditorColumn, type EditorRow } from './types';
@@ -85,6 +85,10 @@ export function RowEditor({ row, columns, no, lineTotal, isFirst, isLast, dispat
           ⠿
         </span>
         {no}
+      </td>
+      <td className={styles.cellDate}>
+        <CardLabel>{t.columns.date}</CardLabel>
+        <DateField value={row.date} label={label(t.columns.date)} onChange={(date) => update({ date })} />
       </td>
       <td className={styles.cellDescription}>
         <input
@@ -237,6 +241,41 @@ function NumberField({ value, decimals, label, placeholder, onChange }: NumberFi
       {invalid && (
         <p id={errorId} className={styles.error}>
           {t.invalidNumber(decimals)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+type DateFieldProps = {
+  value: string;
+  label: string;
+  onChange: (value: string) => void;
+};
+
+// Text input, not type="date": the date picker shows the browser's own format (e.g. 12/09/2026 in an
+// English browser), while the app and the export use dd.mm.yyyy everywhere.
+function DateField({ value, label, onChange }: DateFieldProps) {
+  const t = useStrings().ui.table;
+  const errorId = useId();
+  const invalid = parseDate(value) === 'invalid';
+  return (
+    <div className={styles.field}>
+      <input
+        type="text"
+        inputMode="decimal" // a keypad with digits and a separator on phones
+        className={`${styles.input} ${styles.date}`}
+        value={value}
+        placeholder={t.datePlaceholder}
+        maxLength={10}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={label}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? errorId : undefined}
+      />
+      {invalid && (
+        <p id={errorId} className={styles.error}>
+          {t.invalidDate}
         </p>
       )}
     </div>

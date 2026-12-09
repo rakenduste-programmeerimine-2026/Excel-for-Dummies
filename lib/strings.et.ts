@@ -178,6 +178,7 @@ export const ui = {
     caption: 'Projekti read',
     columns: {
       no: 'Nr',
+      date: 'Kuupäev',
       description: 'Kirjeldus',
       calcType: 'Arvutus',
       quantity: 'Kogus',
@@ -213,6 +214,8 @@ export const ui = {
     duplicate: 'Tee koopia',
     delete: 'Kustuta',
     invalidNumber: (decimals: number) => `Sisesta number, kuni ${decimals} kohta pärast koma (nt 12,50)`,
+    datePlaceholder: 'pp.kk.aaaa',
+    invalidDate: 'Sisesta kuupäev kujul pp.kk.aaaa (nt 05.03.2026)',
     negativeSubtotal: 'Vahesumma on alla nulli. Kontrolli allahindlusi.',
     totals: xlsx.totals,
     extraColumns: {

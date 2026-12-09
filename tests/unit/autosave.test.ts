@@ -66,6 +66,13 @@ describe('toRowPatch', () => {
     expect(toRowPatch({ description: 'x' })).not.toHaveProperty('extra');
   });
 
+  it('sends a date as yyyy-mm-dd, a cleared one as null, and holds back an invalid one', () => {
+    expect(toRowPatch({ date: '5.3.2026' })).toEqual({ date: '2026-03-05' });
+    expect(toRowPatch({ date: '' })).toEqual({ date: null });
+    expect(toRowPatch({ date: '31.02.2026', description: 'Värv' })).toEqual({ description: 'Värv' });
+    expect(toRowPatch({ date: '05.03' })).toEqual({}); // still being typed
+  });
+
   it('leaves out numbers the user left invalid', () => {
     expect(toRowPatch({ description: 'X', quantity: '12,5,0', percent: '1,234' })).toEqual({ description: 'X' });
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatEur, parseDecimal } from '@/lib/format';
+import { formatEur, formatIsoDate, parseDate, parseDecimal } from '@/lib/format';
 
 const NBSP = ' ';
 
@@ -56,5 +56,32 @@ describe('parseDecimal', () => {
     expect(parseDecimal('1,2,3', 2)).toBe('invalid');
     expect(parseDecimal('1.234,5', 2)).toBe('invalid');
     expect(parseDecimal('12€', 2)).toBe('invalid');
+  });
+});
+
+describe('parseDate', () => {
+  it.each([
+    ['05.03.2026', '2026-03-05'],
+    ['5.3.2026', '2026-03-05'],
+    [' 24.12.2026 ', '2026-12-24'],
+    ['2026-03-05', '2026-03-05'],
+    ['29.02.2028', '2028-02-29'], // leap year
+  ])('%j -> %s', (text, iso) => expect(parseDate(text)).toBe(iso));
+
+  it('an empty field means no date', () => {
+    expect(parseDate('')).toBeNull();
+    expect(parseDate('   ')).toBeNull();
+  });
+
+  it.each(['31.02.2026', '29.02.2026', '32.01.2026', '1.13.2026', '05.03.26', '05/03/2026', '5.3', 'eile', '2026-3-5', '0.1.2026'])(
+    'rejects %j',
+    (text) => expect(parseDate(text)).toBe('invalid'),
+  );
+});
+
+describe('formatIsoDate', () => {
+  it('shows a stored date as dd.mm.yyyy', () => {
+    expect(formatIsoDate('2026-03-05')).toBe('05.03.2026');
+    expect(formatIsoDate('2026-12-24')).toBe('24.12.2026');
   });
 });

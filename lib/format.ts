@@ -29,3 +29,31 @@ export function parseDecimal(text: string, maxDecimals: number): ParsedDecimal {
   if (decimals.length > maxDecimals) return 'invalid';
   return Number(s);
 }
+
+export type ParsedDate = string | null | 'invalid';
+
+const ET_DATE = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Parses a date typed into a date field: "5.3.2026", "05.03.2026" or "2026-03-05" → "2026-03-05".
+ * Returns null for an empty field and 'invalid' for anything else, including days that don't
+ * exist (31.02.2026). Accepts the same input as the server's date validation.
+ */
+export function parseDate(text: string): ParsedDate {
+  const s = text.trim();
+  if (s === '') return null;
+  const et = ET_DATE.exec(s);
+  const iso = ISO_DATE.exec(s);
+  const [y, m, d] = et ? [et[3], et[2], et[1]] : iso ? [iso[1], iso[2], iso[3]] : [];
+  if (!y || !m || !d) return 'invalid';
+  const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+  if (date.getUTCFullYear() !== Number(y) || date.getUTCMonth() !== Number(m) - 1 || date.getUTCDate() !== Number(d)) return 'invalid';
+  return date.toISOString().slice(0, 10);
+}
+
+/** "2026-03-05" (a Postgres date) → "05.03.2026". Plain string work, so no time-zone shift. */
+export function formatIsoDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-');
+  return `${day}.${month}.${year}`;
+}

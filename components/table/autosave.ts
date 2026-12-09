@@ -1,6 +1,6 @@
 import type { ActionResult } from '@/lib/actions/result';
 import type { RowData } from '@/lib/queries';
-import { parseDecimal } from '@/lib/format';
+import { parseDate, parseDecimal } from '@/lib/format';
 import type { RowPatchInput } from '@/lib/validation';
 import { DECIMALS, withoutColumn, type EditorRow } from './types';
 
@@ -28,6 +28,10 @@ type Patch = Partial<Omit<EditorRow, 'id'>>;
 export function toRowPatch(patch: Patch): RowPatchInput {
   const out: RowPatchInput = {};
   if (patch.description !== undefined) out.description = patch.description;
+  if (patch.date !== undefined) {
+    const date = parseDate(patch.date);
+    if (date !== 'invalid') out.date = date; // yyyy-mm-dd, or null to clear; an invalid date waits for a fix
+  }
   if (patch.calc_type !== undefined) out.calc_type = patch.calc_type;
   if (patch.unit !== undefined) out.unit = patch.unit;
   if (patch.extra !== undefined) out.extra = patch.extra; // the row's whole extra-column text, it replaces the stored one
