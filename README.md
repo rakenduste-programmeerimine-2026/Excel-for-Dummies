@@ -77,16 +77,9 @@ Local Supabase uses fixed ports, so only one local Supabase project can run at a
 | Command | What it does |
 |---|---|
 | `npm run dev` | local dev server |
-| `npx next dev --experimental-https` | dev server over https, for testing on a phone over the LAN (the editor needs a secure context for `crypto.randomUUID`) |
 | `npm run build` / `npm start` | production build / serve it |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript, no emit |
 | `npm test` | Vitest unit tests (`tests/unit`) |
-| `npm run test:watch` | Vitest in watch mode |
-| `npm run test:parity` | exports test projects, recalculates them in LibreOffice and checks the totals match the app to the cent (needs `soffice` on the PATH; runs in CI) |
-| `npm run test:e2e` | Playwright end-to-end tests (not set up yet) |
-| `npm run commitlint` | checks your commit messages against `origin/main` |
-| `npx supabase db reset` | re-runs all migrations and the seed |
+| `npm run test:e2e` | Playwright end-to-end tests |
 
 ## HTTP endpoints
 
