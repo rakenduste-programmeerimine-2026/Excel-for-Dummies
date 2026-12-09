@@ -100,11 +100,15 @@
 }
 
 .description {
-  min-width: 14rem;
+  min-width: 10.5rem; /* narrow enough that Kuupäev … Summa fit without scrolling when there are no extra columns */
 }
 
 .unit {
   width: 6rem;
+}
+
+.date {
+  width: 7rem;
 }
 
 /* The calc-type dropdown keeps its full label; with extra columns the table scrolls sideways instead. */
@@ -405,6 +409,7 @@
   .description,
   .unit,
   .number,
+  .date,
   .calcType,
   .extraInput {
     width: 100%;

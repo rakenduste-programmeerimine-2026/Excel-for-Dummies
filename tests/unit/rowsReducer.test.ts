@@ -98,6 +98,7 @@ describe('toEditorRow', () => {
   it('shows numbers the Estonian way, money with 2 decimals', () => {
     expect(toEditorRow(base)).toEqual({
       id: 'a',
+      date: '',
       description: 'Krohv',
       calc_type: 'qty_price',
       quantity: '2,5',
@@ -142,5 +143,26 @@ describe("rowsReducer: 'dropColumn'", () => {
     const untouched = withExtra('b', { c2: 'x' });
     const next = rowsReducer([withExtra('a', { c1: 'y' }), untouched], { type: 'dropColumn', columnId: 'c1' });
     expect(next[1]).toBe(untouched);
+  });
+});
+
+describe('row date', () => {
+  const stored = (date: string | null): RowData => ({
+    id: 'a', project_id: 'p', position: 1, date, description: 'Värv', calc_type: 'fixed',
+    quantity: null, unit: null, unit_price: 10, percent: null, extra: {},
+  });
+
+  it('a stored date shows as dd.mm.yyyy and no date as an empty field', () => {
+    expect(toEditorRow(stored('2026-03-05')).date).toBe('05.03.2026');
+    expect(toEditorRow(stored(null)).date).toBe('');
+  });
+
+  it('a new row has no date', () => {
+    expect(emptyRow('x').date).toBe('');
+  });
+
+  it('a duplicated row keeps its date', () => {
+    const rows = [{ ...emptyRow('a'), date: '05.03.2026' }];
+    expect(rowsReducer(rows, { type: 'duplicate', id: 'a', newId: 'b' })[1]?.date).toBe('05.03.2026');
   });
 });

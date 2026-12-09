@@ -3,6 +3,8 @@ import type { CalcType } from '@/lib/calc';
 /** A row as the editor holds it: the DB row shape, with number fields kept as the text the user typed. */
 export type EditorRow = {
   id: string;
+  /** Kuupäev as typed (dd.mm.yyyy); empty = no date. */
+  date: string;
   description: string;
   calc_type: CalcType;
   quantity: string;

@@ -158,6 +158,7 @@ export const ui = {
     caption: 'Project rows',
     columns: {
       no: 'No.',
+      date: 'Date',
       description: 'Description',
       calcType: 'Calculation',
       quantity: 'Quantity',
@@ -193,6 +194,8 @@ export const ui = {
     duplicate: 'Duplicate',
     delete: 'Delete',
     invalidNumber: (decimals: number) => `Enter a number with up to ${decimals} decimals (e.g. 12,50)`,
+    datePlaceholder: 'dd.mm.yyyy',
+    invalidDate: 'Enter the date as dd.mm.yyyy (e.g. 05.03.2026)',
     negativeSubtotal: 'The subtotal is below zero. Check the calculations.',
     totals: {
       subtotal: 'Subtotal',

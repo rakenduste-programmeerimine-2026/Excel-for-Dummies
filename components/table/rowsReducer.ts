@@ -1,6 +1,6 @@
 import type { RowData } from '@/lib/queries';
 import type { RowInput } from '@/lib/calc';
-import { parseDecimal } from '@/lib/format';
+import { formatIsoDate, parseDecimal } from '@/lib/format';
 import { DECIMALS, withoutColumn, type EditorRow } from './types';
 
 // Each action maps 1:1 to a server action (see autosave.ts).
@@ -15,6 +15,7 @@ export type RowsAction =
 export function emptyRow(id: string): EditorRow {
   return {
     id,
+    date: '',
     description: '',
     calc_type: 'fixed',
     quantity: '',
@@ -84,6 +85,7 @@ function toText(value: number | null, fixedDecimals?: number): string {
 export function toEditorRow(row: RowData): EditorRow {
   return {
     id: row.id,
+    date: row.date ? formatIsoDate(row.date) : '',
     description: row.description,
     calc_type: row.calc_type,
     quantity: toText(row.quantity),

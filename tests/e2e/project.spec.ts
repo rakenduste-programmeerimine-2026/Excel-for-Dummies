@@ -144,7 +144,9 @@ test('drag and drop reorders rows and the order is saved', async ({ page }, test
   await expect(saveStatus(page)).toHaveText('Salvestatud');
 
   const handle = (n: number) => page.locator('tbody tr').nth(n - 1).locator('[data-drag-handle]');
-  const order = () => page.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => tr.querySelector('input')!.value));
+  // The description field by its label ("Kirjeldus, rida N"), not the row's first input: that is Kuupäev.
+  const order = () =>
+    page.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => tr.querySelector<HTMLInputElement>('input[aria-label^="Kirjeldus, rida"]')!.value));
   await handle(3).dragTo(page.locator('tbody tr').first());
   await expect.poll(order).toEqual(['Kolmas', 'Esimene', 'Teine']);
   await expect(saveStatus(page)).toHaveText('Salvestatud');
