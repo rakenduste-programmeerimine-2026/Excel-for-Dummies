@@ -15,6 +15,13 @@ async function openLogin(page: Page) {
 // The editor has two status regions (save status and row-move announcements); this is the save status.
 const saveStatus = (page: Page) => page.getByRole('status').filter({ hasText: /Salvest/ });
 
+// Desktop moves rows from the ⋯ menu; the phone card layout has ↑/↓ buttons.
+async function moveUp(page: Page, row: number, phone: boolean) {
+  if (phone) return page.getByRole('button', { name: `Liiguta üles, rida ${row}` }).click();
+  await page.getByRole('button', { name: `Rohkem valikuid, rida ${row}` }).click();
+  await page.getByRole('button', { name: 'Liiguta üles', exact: true }).click();
+}
+
 const total = (page: Page, label: string) =>
   page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd');
 
@@ -69,7 +76,7 @@ test('sign up, build a project and download it as Excel', async ({ page }, testI
   await expect(total(page, 'Kokku koos käibemaksuga')).toHaveText(formatEur(83.7));
 
   // Discount above Transport: 45 − 4,50 + 30 = 70,50; käibemaks 16,92; kokku 87,42
-  await page.getByRole('button', { name: 'Liiguta üles, rida 3' }).click();
+  await moveUp(page, 3, testInfo.project.name === 'phone');
   await expect(page.getByLabel('Kirjeldus, rida 2')).toHaveValue('Allahindlus');
   await expect(total(page, 'Vahesumma')).toHaveText(formatEur(70.5));
   await expect(total(page, 'Käibemaks')).toHaveText(formatEur(16.92));
@@ -189,7 +196,7 @@ test('the projects list pages by 5 and searches on the server', async ({ page },
   await expect(page.getByRole('navigation', { name: 'Lehed' })).toHaveCount(0);
 });
 
-test('↑/↓ keep keyboard focus and announce the new position', async ({ page }, testInfo) => {
+test('moving rows keeps keyboard focus and announces the new position', async ({ page }, testInfo) => {
   await openLogin(page);
   await page.getByRole('button', { name: 'Loo konto' }).click();
   await page.getByLabel('E-post').fill(`e2e-move-${Date.now()}-${testInfo.project.name}@example.com`);
@@ -215,7 +222,19 @@ test('↑/↓ keep keyboard focus and announce the new position', async ({ page 
   await expect(region).toBeFocused();
   if (testInfo.project.name === 'desktop') await expect(page.getByRole('columnheader', { name: 'Summa' })).toBeVisible();
 
-  // Up twice: focus follows the row, and at the top it moves to ↓ (↑ is now disabled).
+  if (testInfo.project.name === 'desktop') {
+    // Desktop: the ↑/↓ buttons are hidden; moving from the ⋯ menu puts focus back on ⋯.
+    await expect(page.getByLabel('Liiguta üles, rida 3')).toBeHidden();
+    await page.getByLabel('Rohkem valikuid, rida 3').click();
+    await expect(page.getByRole('button', { name: 'Liiguta alla', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: 'Liiguta üles', exact: true }).click();
+    await expect(page.getByLabel('Rohkem valikuid, rida 2')).toBeFocused();
+    await expect(announcement).toHaveText('Rida „Kolmas“ on nüüd 2. kohal.');
+    await expect(page.getByLabel('Kirjeldus, rida 3')).toHaveValue('Teine');
+    return;
+  }
+
+  // Phone. Up twice: focus follows the row, and at the top it moves to ↓ (↑ is now disabled).
   await page.getByLabel('Liiguta üles, rida 3').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Liiguta üles, rida 2')).toBeFocused();

@@ -1,6 +1,6 @@
 'use client';
 
-import { Copy, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Trash2 } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type Dispatch } from 'react';
 import { flushSync } from 'react-dom';
 import { ActionMenu } from '@/components/ActionMenu';
@@ -39,20 +39,22 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
   const label = (field: string) => `${field}, ${t.rowLabel(no)}`;
   const update = (patch: Partial<Omit<EditorRow, 'id'>>) => dispatch({ type: 'update', id: row.id, patch });
 
-  // ↑/↓ keep keyboard focus: moving the row can move its DOM node (which drops focus), and a button
-  // that becomes disabled at the top or bottom hands focus to the other one.
+  // Moves keep keyboard focus: moving the row can move its DOM node (which drops focus). The phone ↑/↓
+  // buttons hand focus to the other one when they become disabled; the ⋯ menu moves focus back to ⋯.
+  const tr = useRef<HTMLTableRowElement>(null);
   const upButton = useRef<HTMLButtonElement>(null);
   const downButton = useRef<HTMLButtonElement>(null);
-  const refocus = useRef<'up' | 'down' | null>(null);
+  const refocus = useRef<'up' | 'down' | 'menu' | null>(null);
   useLayoutEffect(() => {
     const target = refocus.current;
     if (!target) return;
     refocus.current = null;
+    if (target === 'menu') return tr.current?.querySelector<HTMLElement>('[popovertarget]')?.focus(); // the ⋯ trigger comes first
     const goUp = target === 'up' ? !isFirst : isLast;
     (goUp ? upButton : downButton).current?.focus();
   });
-  const move = (direction: 'up' | 'down') => {
-    refocus.current = direction;
+  const move = (direction: 'up' | 'down', from: 'button' | 'menu') => {
+    refocus.current = from === 'menu' ? 'menu' : direction;
     dispatch({ type: 'move', id: row.id, to: direction === 'up' ? no - 2 : no });
   };
 
@@ -71,11 +73,12 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
 
   return (
     <tr
+      ref={tr}
       className={`${styles.row} ${drop === 'above' ? styles.dropAbove : drop === 'below' ? styles.dropBelow : ''}`}
       data-row-id={row.id}
     >
       <td className={styles.no}>
-        {/* Drag and drop is mouse only; keyboard and touch users have the ↑/↓ buttons. TableEditor handles the events. */}
+        {/* Drag and drop is mouse only; keyboard and touch users move rows from the ⋯ menu or the phone ↑/↓ buttons. TableEditor handles the events. */}
         <span className={styles.dragHandle} draggable data-drag-handle title={t.dragHandle} aria-hidden="true">
           ⠿
         </span>
@@ -151,22 +154,23 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
       <td className={`${styles.total} ${lineTotal < 0 ? styles.negative : ''}`}>{formatEur(lineTotal)}</td>
       <td className={styles.cellActions}>
         <div className={styles.actions}>
+          {/* ↑/↓ buttons only show in the phone card layout; on desktop they're in the ⋯ menu. */}
           <button
             type="button"
-            className={styles.iconButton}
+            className={`${styles.iconButton} ${styles.moveButton}`}
             ref={upButton}
             disabled={isFirst}
-            onClick={() => move('up')}
+            onClick={() => move('up', 'button')}
             aria-label={label(t.moveUp)}
           >
             ↑
           </button>
           <button
             type="button"
-            className={styles.iconButton}
+            className={`${styles.iconButton} ${styles.moveButton}`}
             ref={downButton}
             disabled={isLast}
-            onClick={() => move('down')}
+            onClick={() => move('down', 'button')}
             aria-label={label(t.moveDown)}
           >
             ↓
@@ -174,6 +178,8 @@ export function RowEditor({ row, no, lineTotal, isFirst, isLast, dispatch, onDup
           <ActionMenu
             label={label(t.moreActions)}
             items={[
+              { label: t.moveUp, icon: ArrowUp, onSelect: isFirst ? undefined : () => move('up', 'menu') },
+              { label: t.moveDown, icon: ArrowDown, onSelect: isLast ? undefined : () => move('down', 'menu') },
               { label: t.duplicate, icon: Copy, onSelect: onDuplicate },
               { label: t.delete, icon: Trash2, danger: true, onSelect: () => dispatch({ type: 'delete', id: row.id }) },
             ]}
