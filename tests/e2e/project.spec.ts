@@ -94,7 +94,7 @@ test('sign up, build a project and download it as Excel', async ({ page }, testI
 
   // Export: file name per the contract, cached total matches the app.
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Laadi alla Excel' }).click();
+  await page.getByRole('button', { name: 'Laadi alla Excel' }).click(); // a button since #128: it shows export errors
   const download = await downloadPromise;
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Tallinn' }).format(new Date());
   expect(download.suggestedFilename()).toBe(`${projectName}-${today}.xlsx`);
