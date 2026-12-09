@@ -165,6 +165,18 @@
   cursor: default;
 }
 
+/* Desktop moves rows from the ⋯ menu; the phone card layout shows these buttons. */
+.moveButton {
+  display: none;
+}
+
+/* Touch screens can't drag, even when they're wide enough for the table layout. */
+@media (pointer: coarse) {
+  .dragHandle {
+    display: none;
+  }
+}
+
 .empty {
   padding: var(--space-6) var(--space-4);
   text-align: center;
@@ -288,6 +300,10 @@
   /* Touch screens can't drag; the card layout uses the ↑/↓ buttons. */
   .dragHandle {
     display: none;
+  }
+
+  .moveButton {
+    display: block;
   }
 
   .row .no {
