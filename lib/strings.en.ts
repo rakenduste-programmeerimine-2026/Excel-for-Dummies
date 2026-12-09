@@ -153,6 +153,9 @@ export const ui = {
   project: {
     fallbackTitle: 'Project',
     downloadExcel: 'Download Excel',
+    exporting: 'Creating the file…',
+    exportFailed: 'Creating the Excel file failed. Please try again.',
+    exportOffline: 'The connection was lost. Check your internet connection and try again.',
   },
   table: {
     caption: 'Project rows',

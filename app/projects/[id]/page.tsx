@@ -10,6 +10,7 @@ import { getStrings } from '@/lib/lang';
 import { createClient } from '@/lib/supabase/server';
 // shortcut: out of alphabetical order to avoid a merge conflict with fe/57; sort after both merge
 import { BackLink } from '@/components/BackLink';
+import { ExportButton } from '@/components/ExportButton';
 import styles from './page.module.css';
 
 type Params = { params: Promise<{ id: string }> };
@@ -40,7 +41,6 @@ export default async function ProjectPage({ params }: Params) {
   if (!(await currentUserId(await createClient()))) redirect('/login');
   const project = await loadProject(id);
   if (!project) notFound();
-  const { ui } = await getStrings();
   const details = [project.client, project.address].filter(Boolean).join(' · ');
 
   return (
@@ -52,10 +52,8 @@ export default async function ProjectPage({ params }: Params) {
           {details && <p className={styles.details}>{details}</p>}
         </div>
         <div className={styles.buttons}>
-          {/* Plain <a>, not <Link>: it's a file download, not a page. Endpoint is the export contract (#7). */}
-          <a href={`/api/projects/${encodeURIComponent(id)}/export`} className={styles.download} download>
-            {ui.project.downloadExcel}
-          </a>
+          {/* Downloads from the export endpoint (contract #7) and shows its error message if it fails. */}
+          <ExportButton projectId={id} projectName={project.name} className={styles.download} errorClassName={styles.exportError} />
           <ProjectMenu
             project={{ id, name: project.name, client: project.client, address: project.address, tax_rate: project.taxRate }}
             onProjectPage

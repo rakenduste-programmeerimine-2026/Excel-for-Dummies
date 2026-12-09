@@ -20,7 +20,27 @@
   text-decoration: none;
   color: var(--color-primary-text);
   background: var(--color-primary);
+  border: none;
   border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.download[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* Under the header buttons, full width, so a long message never squeezes them. */
+.exportError {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: right;
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.exportError:empty {
+  display: none;
 }
 
 .details {
@@ -30,5 +50,6 @@
 .buttons {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end; /* the buttons stay at the right edge when an export error appears below them */
   gap: var(--space-3);
 }

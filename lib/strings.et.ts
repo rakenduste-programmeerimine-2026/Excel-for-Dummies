@@ -173,6 +173,9 @@ export const ui = {
   project: {
     fallbackTitle: 'Projekt',
     downloadExcel: 'Laadi alla Excel',
+    exporting: 'Loon faili…',
+    exportFailed: 'Exceli faili loomine ebaõnnestus. Palun proovi uuesti.',
+    exportOffline: 'Ühendus katkes. Kontrolli internetiühendust ja proovi uuesti.',
   },
   table: {
     caption: 'Projekti read',
